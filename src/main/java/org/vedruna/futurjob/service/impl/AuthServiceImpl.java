@@ -1,7 +1,7 @@
 package org.vedruna.futurjob.service.impl;
 
 import io.jsonwebtoken.JwtException;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -99,7 +99,7 @@ public class AuthServiceImpl implements AuthService {
             .findByRolName("USER")
             .orElseThrow(() -> new NoSuchElementException("Rol not found"));
 
-    LocalDateTime now = LocalDateTime.now();
+    LocalDate now = LocalDate.now();
 
     // 2. Codifica la contraseña y establece los datos por defecto
     user.setPassword(passwordEncoder.encode(user.getPassword()));

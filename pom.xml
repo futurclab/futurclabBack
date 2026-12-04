@@ -67,7 +67,7 @@
 			<artifactId>lombok</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- Librería para la documentación automática de APIs REST con OpenAPI.
+		<!-- LibrerÃ­a para la documentaciÃ³n automÃ¡tica de APIs REST con OpenAPI.
 			 Para acceder: http://localhost:8080/swagger-ui/index.html
 		     https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui -->
 		<dependency>
@@ -75,7 +75,7 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>2.7.0</version>
 		</dependency>
-		<!-- Líbreria mapstruct para convertir de un objeto a otro.-->
+		<!-- LÃ­breria mapstruct para convertir de un objeto a otro.-->
 		 <dependency>
 			<groupId>org.mapstruct</groupId>
 			<artifactId>mapstruct</artifactId>
@@ -156,33 +156,29 @@
 				</executions>
 			</plugin>
 			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
-			<plugin>
-				<!-- Plugin responsable de compilar el código JAVA. -->
+				<!-- Plugin responsable de compilar el cÃ³digo JAVA. -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<configuration>
-					<!-- Mediante esta anotación permitimos que herramientas externas manipulen el código fuente.-->
+					<!-- Mediante esta anotaciÃ³n permitimos que herramientas externas manipulen el cÃ³digo fuente.-->
 					<annotationProcessorPaths>
-						<!-- Librería que genera metadatos de configuración. -->
+						<!-- LibrerÃ­a que genera metadatos de configuraciÃ³n. -->
 						<path>
 							<groupId>org.springframework.boot</groupId>
 							<artifactId>spring-boot-configuration-processor</artifactId>
 						</path>
-						<!-- Lombok generará e inyectará el código boilerplate en los archivos indicados. -->
+						<!-- Lombok generarÃ¡ e inyectarÃ¡ el cÃ³digo boilerplate en los archivos indicados. -->
 						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
 						</path>
-						<!-- Librería para que funcione Mapstrcut y Lombok juntos. -->
+						<!-- LibrerÃ­a para que funcione Mapstrcut y Lombok juntos. -->
 						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok-mapstruct-binding</artifactId>
 							<version>0.2.0</version>
 						</path>
-						<!-- Líbreria mapstruct para convertir de un objeto a otro.-->
+						<!-- LÃ­breria mapstruct para convertir de un objeto a otro.-->
 						<path>
 							<groupId>org.mapstruct</groupId>
 							<artifactId>mapstruct-processor</artifactId>
@@ -192,36 +188,36 @@
 				</configuration>
 			</plugin>
 			<plugin>
-                <!-- JaCoCo: Plugin para análisis de cobertura de código -->
+                <!-- JaCoCo: Plugin para anÃ¡lisis de cobertura de cÃ³digo -->
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.15</version>
                 <executions>
                     <execution>
-                        <!-- Prepara el agente JaCoCo que recopilará los datos de cobertura -->
+                        <!-- Prepara el agente JaCoCo que recopilarÃ¡ los datos de cobertura -->
                         <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
                         <configuration>
                             <excludes>
-                                <!-- Excluye las clases Application del análisis -->
+                                <!-- Excluye las clases Application del anÃ¡lisis -->
                                 <exclude>**/*Application.*</exclude>
-                                <!-- Excluye las clases de configuración del análisis -->
+                                <!-- Excluye las clases de configuraciÃ³n del anÃ¡lisis -->
                                 <exclude>**/config/**</exclude>
-                                <!-- Excluye las clases de model del análisis -->
+                                <!-- Excluye las clases de model del anÃ¡lisis -->
                                 <exclude>**/model/**</exclude>
-                                <!-- Excluye las clases de repositorio del análisis -->
+                                <!-- Excluye las clases de repositorio del anÃ¡lisis -->
                                 <exclude>**/repository/**</exclude>
-                                <!-- Excluye las clases de dto del análisis -->
+                                <!-- Excluye las clases de dto del anÃ¡lisis -->
                                 <exclude>**/dto/**</exclude>
-                                <!-- Excluye las clases de exception del análisis -->
+                                <!-- Excluye las clases de exception del anÃ¡lisis -->
                                 <exclude>**/exception/**</exclude>
                             </excludes>
                         </configuration>
                     </execution>
                     <execution>
-                        <!-- Genera el informe de cobertura después de las pruebas -->
+                        <!-- Genera el informe de cobertura despuÃ©s de las pruebas -->
                         <id>report</id>
                         <goals>
                             <goal>report</goal>
@@ -239,17 +235,17 @@
                 </executions>
                 <configuration>
                     <excludes>
-                        <!-- Excluye las clases Application del análisis y verificación -->
+                        <!-- Excluye las clases Application del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/*Application.*</exclude>
-                        <!-- Excluye las clases de configuración del análisis y verificación -->
+                        <!-- Excluye las clases de configuraciÃ³n del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/config/**</exclude>
-                        <!-- Excluye las clases de model del análisis y verificación -->
+                        <!-- Excluye las clases de model del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/model/**</exclude>
-                        <!-- Excluye las clases de repositorio del análisis y verificación -->
+                        <!-- Excluye las clases de repositorio del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/repository/**</exclude>
-                        <!-- Excluye las clases de dto del análisis y verificación -->
+                        <!-- Excluye las clases de dto del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/dto/**</exclude>
-                        <!-- Excluye las clases de exception del análisis y verificación -->
+                        <!-- Excluye las clases de exception del anÃ¡lisis y verificaciÃ³n -->
                         <exclude>**/exception/**</exclude>
                     </excludes>
                     <rules>
@@ -258,7 +254,7 @@
                             <element>BUNDLE</element>
                             <limits>
                                 <limit>
-                                    <!-- Requiere 80% de cobertura de líneas de código -->
+                                    <!-- Requiere 80% de cobertura de lÃ­neas de cÃ³digo -->
                                     <counter>LINE</counter>
                                     <value>COVEREDRATIO</value>
                                     <minimum>0.80</minimum>
@@ -276,7 +272,7 @@
                             <element>CLASS</element>
                             <limits>
                                 <limit>
-                                    <!-- Requiere 50% de cobertura de líneas por clase -->
+                                    <!-- Requiere 50% de cobertura de lÃ­neas por clase -->
                                     <counter>LINE</counter>
                                     <value>COVEREDRATIO</value>
                                     <minimum>0.50</minimum>
@@ -292,12 +288,12 @@
                     </rules>
                 </configuration>
             </plugin>
-			<!-- Plugin responsable de empaquetar la aplicación en un JAR ejecutable. -->
+			<!-- Plugin responsable de empaquetar la aplicaciÃ³n en un JAR ejecutable. -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
-					<!-- Excluimos el uso de ciertas librerías para optimizar el empaquetado de la aplicación. -->
+					<!-- Excluimos el uso de ciertas librerÃ­as para optimizar el empaquetado de la aplicaciÃ³n. -->
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>

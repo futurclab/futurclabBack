@@ -1,6 +1,6 @@
 package org.vedruna.futurjob.controller.dto;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import lombok.Data;
 
 @Data
@@ -12,13 +12,13 @@ public class UserDto {
 
   String email;
 
-  LocalDateTime createDate;
+  LocalDate createDate;
 
-  LocalDateTime accountExpirationDate;
+  LocalDate accountExpirationDate;
 
   Boolean isLocked;
 
-  LocalDateTime credentialsExpirationDate;
+  LocalDate credentialsExpirationDate;
 
   Boolean isEnabled;
 

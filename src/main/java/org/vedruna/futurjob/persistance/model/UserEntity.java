@@ -9,106 +9,124 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import lombok.Data;
+import lombok.ToString;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-/** Entidad que representa un usuario y sus detalles de seguridad (implementa UserDetails). */
+/**
+ * Entidad que representa un usuario y sus detalles de seguridad (tabla {@code usuario}).
+ *
+ * <p>Implementa {@link UserDetails} para que Spring Security pueda autenticarlo directamente.
+ */
 @Data
 @Entity
-@Table(name = "users")
+@Table(name = "usuario")
 public class UserEntity implements UserDetails {
 
+  /** Identificador único del usuario (clave primaria autoincremental). */
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  @Column(name = "user_id")
+  @Column(name = "idUsuario")
   Integer userId;
 
-  @Column(name = "username", unique = true, nullable = false)
+  /** Nombre de usuario con el que se inicia sesión. Es único. */
+  @Column(name = "nombre_usuario", unique = true, nullable = false)
   String username;
 
-  @Column(name = "email", unique = true, nullable = false)
+  /** Correo electrónico del usuario. Es único. */
+  @Column(name = "gmail", unique = true, nullable = false)
   String email;
 
-  @Column(name = "password", nullable = false)
+  /** Contraseña cifrada con BCrypt. Nunca se debe exponer en un DTO ni en los logs. */
+  @ToString.Exclude
+  @Column(name = "contrasena", nullable = false)
   String password;
 
-  @Column(name = "create_date", nullable = false)
-  LocalDateTime createDate;
+  /** Fecha en la que el usuario se inscribió en la plataforma. */
+  @Column(name = "fecha_inscrito", nullable = false)
+  LocalDate createDate;
 
-  @Column(name = "account_expiration_date")
-  LocalDateTime accountExpirationDate;
+  /** Fecha a partir de la cual la cuenta se considera expirada. */
+  @Column(name = "fecha_expiracion_cuenta", nullable = false)
+  LocalDate accountExpirationDate;
 
-  @Column(name = "is_locked")
+  /** Indica si la cuenta está bloqueada (columna {@code bloqueado}). */
+  @Column(name = "bloqueado", nullable = false)
   Boolean isLocked;
 
-  @Column(name = "credentials_expiration_date")
-  LocalDateTime credentialsExpirationDate;
+  /** Fecha a partir de la cual las credenciales (contraseña) se consideran expiradas. */
+  @Column(name = "fecha_expiracion_credenciales", nullable = false)
+  LocalDate credentialsExpirationDate;
 
-  @Column(name = "is_enabled")
+  /** Indica si la cuenta está activa (columna {@code activo}). */
+  @Column(name = "activo", nullable = false)
   Boolean isEnabled;
 
-  // IMPORTANTE EAGER para que se cargue el rol en la consulta
-  @ManyToOne(fetch = FetchType.EAGER)
-  @JoinColumn(name = "roles_rol_id", referencedColumnName = "rol_id")
+  /**
+   * Rol del usuario. Se carga EAGER para que esté disponible al construir las autoridades de Spring
+   * Security sin necesidad de una sesión de Hibernate abierta.
+   */
+  @ManyToOne(fetch = FetchType.EAGER, optional = false)
+  @JoinColumn(name = "Rol_idRol", referencedColumnName = "idRol", nullable = false)
   RolEntity userRol;
 
+  /**
+   * Devuelve las autoridades del usuario a partir de su rol, con el prefijo {@code ROLE_}.
+   *
+   * @return lista con una única autoridad, o vacía si el usuario no tiene rol.
+   */
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    // Si el rol es nulo (aunque esto debería ser prevenido por la lógica de negocio/BD)
     if (this.userRol == null || this.userRol.getRolName() == null) {
       return Collections.emptyList();
     }
-
-    // Mapea el nombre del rol a una autoridad de Spring Security
-    // Se añade el prefijo "ROLE_" como buena práctica de Spring Security.
     String authorityName = "ROLE_" + this.userRol.getRolName().toUpperCase();
-
     return List.of(new SimpleGrantedAuthority(authorityName));
   }
 
   /**
-   * Indica si la cuenta del usuario ha expirado.
+   * Indica si la cuenta no ha expirado.
    *
-   * @return true si la cuenta es válida (nunca expira en esta implementación).
+   * @return {@code true} si hoy es anterior a la fecha de expiración de la cuenta.
    */
   @Override
   public boolean isAccountNonExpired() {
-    return LocalDateTime.now().isBefore(accountExpirationDate);
+    return accountExpirationDate == null || LocalDate.now().isBefore(accountExpirationDate);
   }
 
   /**
-   * Indica si la cuenta del usuario está bloqueada.
+   * Indica si la cuenta no está bloqueada.
    *
-   * @return true si la cuenta no está bloqueada (nunca se bloquea en esta implementación).
+   * @return {@code true} si la cuenta no está bloqueada.
    */
   @Override
   public boolean isAccountNonLocked() {
-    return !isLocked;
+    return !Boolean.TRUE.equals(isLocked);
   }
 
   /**
-   * Indica si las credenciales (contraseña) del usuario han expirado.
+   * Indica si las credenciales no han expirado.
    *
-   * @return true si las credenciales son válidas (nunca expiran en esta implementación).
+   * @return {@code true} si hoy es anterior a la fecha de expiración de las credenciales.
    */
   @Override
   public boolean isCredentialsNonExpired() {
-    return LocalDateTime.now().isBefore(credentialsExpirationDate);
+    return credentialsExpirationDate == null || LocalDate.now().isBefore(credentialsExpirationDate);
   }
 
   /**
-   * Indica si el usuario está habilitado o deshabilitado.
+   * Indica si la cuenta está habilitada.
    *
-   * @return true si el usuario está habilitado (siempre habilitado en esta implementación).
+   * @return {@code true} si la cuenta está activa.
    */
   @Override
   public boolean isEnabled() {
-    return isEnabled;
+    return Boolean.TRUE.equals(isEnabled);
   }
 }

@@ -94,7 +94,7 @@ class AuthServiceImplTest {
     inputUser.setPassword("rawPassword");
 
     RolEntity defaultRole = new RolEntity();
-    defaultRole.setUserId(2);
+    defaultRole.setRolId(2);
     defaultRole.setRolName("USER");
 
     when(rolRepo.findByRolName("USER")).thenReturn(Optional.of(defaultRole));

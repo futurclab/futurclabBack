@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.vedruna.futurjob.controller.dto.UserDto;
@@ -25,10 +25,10 @@ class UserConverterTest {
   @Test
   void testToDto_withValidUserAndRole() {
     RolEntity role = new RolEntity();
-    role.setUserId(2);
+    role.setRolId(2);
     role.setRolName("ROLE_USER");
 
-    LocalDateTime now = LocalDateTime.now();
+    LocalDate now = LocalDate.now();
 
     UserEntity user = new UserEntity();
     user.setUserId(1);
