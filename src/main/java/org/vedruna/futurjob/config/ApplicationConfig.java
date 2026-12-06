@@ -1,6 +1,5 @@
 package org.vedruna.futurjob.config;
 
-import java.util.NoSuchElementException;
 import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.context.annotation.Bean;
@@ -10,15 +9,19 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.vedruna.futurjob.persistance.repository.UserRepository;
 
 /**
- * Clase de configuración principal para definir los Beans relacionados con la seguridad de la
+ * Clase de configuración principal para definir los Beans relacionados con la
+ * seguridad de la
  * aplicación (Spring Security).
  *
- * <p>Es responsable de configurar el gestor de autenticación, el proveedor de autenticación, el
+ * <p>
+ * Es responsable de configurar el gestor de autenticación, el proveedor de
+ * autenticación, el
  * servicio de detalles de usuario y el codificador de contraseñas.
  */
 @Configuration
@@ -32,10 +35,13 @@ public class ApplicationConfig {
   /**
    * Define el Bean de AuthenticationManager.
    *
-   * <p>AuthenticationManager es el componente principal de Spring Security que delega la
+   * <p>
+   * AuthenticationManager es el componente principal de Spring Security que
+   * delega la
    * autenticación a los AuthenticationProviders.
    *
-   * @param config La configuración de autenticación proporcionada por Spring Security.
+   * @param config La configuración de autenticación proporcionada por Spring
+   *               Security.
    * @return El gestor de autenticación configurado.
    * @throws Exception Si ocurre un error al obtener el gestor de autenticación.
    */
@@ -47,18 +53,22 @@ public class ApplicationConfig {
   /**
    * Define el Bean de AuthenticationProvider.
    *
-   * <p>Configura un DaoAuthenticationProvider, que es el encargado de buscar los detalles del
-   * usuario a través del UserDetailsService y de verificar la contraseña usando el PasswordEncoder.
+   * <p>
+   * Configura un DaoAuthenticationProvider, que es el encargado de buscar los
+   * detalles del
+   * usuario a través del UserDetailsService y de verificar la contraseña usando
+   * el PasswordEncoder.
    *
-   * @param config La configuración de autenticación (aunque no se utiliza directamente en este
-   *     método, se mantiene para consistencia si se requiere en el futuro).
+   * @param config La configuración de autenticación (aunque no se utiliza
+   *               directamente en este
+   *               método, se mantiene para consistencia si se requiere en el
+   *               futuro).
    * @return El proveedor de autenticación configurado.
    */
   @Bean
   AuthenticationProvider authenticationProvider(AuthenticationConfiguration config) {
     // Crea un proveedor que usa nuestro UserDetailsService personalizado
-    DaoAuthenticationProvider authenticationProvider =
-        new DaoAuthenticationProvider(userDetailService());
+    DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider(userDetailService());
 
     // Asigna el codificador de contraseñas
     authenticationProvider.setPasswordEncoder(passwordEncoder());
@@ -69,27 +79,34 @@ public class ApplicationConfig {
   /**
    * Define el Bean de UserDetailsService.
    *
-   * <p>Este es un contrato de Spring Security que define cómo se carga la información del usuario
+   * <p>
+   * Este es un contrato de Spring Security que define cómo se carga la
+   * información del usuario
    * (incluyendo roles y contraseña codificada) a partir de un nombre de usuario.
    *
-   * <p>Aquí se implementa buscando al usuario por nombre de usuario en el UserRepository.
+   * <p>
+   * Aquí se implementa buscando al usuario por nombre de usuario en el
+   * UserRepository. Si no
+   * existe, se lanza {@link UsernameNotFoundException}, la excepción propia de
+   * Spring Security para
+   * este caso, que ya gestiona el {@code HandlerSecurityExController}.
    *
    * @return Una implementación de UserDetailsService.
-   * @throws NoSuchElementException Si el usuario no es encontrado.
+   * @throws UsernameNotFoundException Si el usuario no es encontrado.
    */
-  // TODO: Excepcion personalizada
   @Bean
   UserDetailsService userDetailService() {
-    return username ->
-        userRepo
-            .findByUsername(username)
-            .orElseThrow(() -> new NoSuchElementException("User not found"));
+    return username -> userRepo
+        .findByUsername(username)
+        .orElseThrow(() -> new UsernameNotFoundException("User not found"));
   }
 
   /**
    * Define el Bean de PasswordEncoder.
    *
-   * <p>Especifica qué algoritmo se utilizará para codificar y verificar las contraseñas.
+   * <p>
+   * Especifica qué algoritmo se utilizará para codificar y verificar las
+   * contraseñas.
    * BCryptPasswordEncoder es el estándar recomendado por Spring Security.
    *
    * @return Una instancia de BCryptPasswordEncoder.
