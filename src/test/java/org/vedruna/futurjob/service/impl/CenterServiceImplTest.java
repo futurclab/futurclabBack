@@ -1,99 +1,69 @@
 package org.vedruna.futurjob.service.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.CenterEntity;
 import org.vedruna.futurjob.persistance.repository.CenterRepository;
+import org.vedruna.futurjob.service.CenterService;
 
-@ExtendWith(MockitoExtension.class)
-class CenterServiceImplTest {
+/**
+ * Implementación de {@link CenterService}.
+ *
+ * <p>{@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la registra como
+ * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para inyectar el
+ * repositorio.
+ */
+@Slf4j
+@Service
+@AllArgsConstructor
+public class CenterServiceImpl implements CenterService {
 
-  @Mock private CenterRepository repository;
+  /** Repositorio de centros. */
+  private final CenterRepository centerRepository;
 
-  @InjectMocks private CenterServiceImpl service;
-
-  @Test
-  void getAll_returnsAllEntities() {
-    List<CenterEntity> expected = List.of(new CenterEntity(), new CenterEntity());
-    when(repository.findAll()).thenReturn(expected);
-
-    assertEquals(expected, service.getAllCenters());
+  @Override
+  public List<CenterEntity> getAllCenters() {
+    log.info("Listando todos los centros");
+    return centerRepository.findAll();
   }
 
-  @Test
-  void getById_returnsEntityWhenFound() {
-    CenterEntity entity = new CenterEntity();
-    when(repository.findById(1)).thenReturn(Optional.of(entity));
-
-    Optional<CenterEntity> result = service.getCenterById(1);
-
-    assertTrue(result.isPresent());
-    assertSame(entity, result.get());
+  @Override
+  public CenterEntity getCenterById(Integer id) {
+    log.info("Buscando el centro con id {}", id);
+    return centerRepository
+        .findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Centro", id));
   }
 
-  @Test
-  void getById_returnsEmptyWhenNotFound() {
-    when(repository.findById(99)).thenReturn(Optional.empty());
-
-    assertTrue(service.getCenterById(99).isEmpty());
+  @Override
+  public CenterEntity createCenter(CenterEntity center) {
+    log.info("Creando el centro '{}'", center.getName());
+    if (centerRepository.existsByName(center.getName())) {
+      throw new DuplicateResourceException("Centro", "nombre", center.getName());
+    }
+    return centerRepository.save(center);
   }
 
-  @Test
-  void create_savesAndReturnsEntity() {
-    CenterEntity entity = new CenterEntity();
-    when(repository.save(entity)).thenReturn(entity);
-
-    assertSame(entity, service.createCenter(entity));
-    verify(repository).save(entity);
+  @Override
+  public CenterEntity updateCenter(Integer id, CenterEntity center) {
+    log.info("Editando el centro con id {}", id);
+    CenterEntity existing = getCenterById(id);
+    if (centerRepository.existsByNameAndCenterIdNot(center.getName(), id)) {
+      throw new DuplicateResourceException("Centro", "nombre", center.getName());
+    }
+    existing.setName(center.getName());
+    existing.setCity(center.getCity());
+    existing.setContactEmail(center.getContactEmail());
+    return centerRepository.save(existing);
   }
 
-  @Test
-  void update_copiesFieldsIntoExistingEntityAndSavesIt() {
-    CenterEntity existing = new CenterEntity();
-    existing.setName("Old");
-    CenterEntity incoming = new CenterEntity();
-    incoming.setName("New");
-    when(repository.findById(1)).thenReturn(Optional.of(existing));
-    when(repository.save(existing)).thenReturn(existing);
-
-    CenterEntity result = service.updateCenter(1, incoming);
-
-    assertSame(existing, result);
-    assertEquals("New", existing.getName());
-    verify(repository).save(existing);
-  }
-
-  @Test
-  void update_throwsWhenEntityDoesNotExist() {
-    CenterEntity incoming = new CenterEntity();
-    when(repository.findById(99)).thenReturn(Optional.empty());
-
-    NoSuchElementException ex =
-        assertThrows(NoSuchElementException.class, () -> service.updateCenter(99, incoming));
-
-    assertEquals("Center not found", ex.getMessage());
-    verify(repository, never()).save(any());
-  }
-
-  @Test
-  void delete_deletesById() {
-    service.deleteCenter(1);
-
-    verify(repository).deleteById(1);
+  @Override
+  public void deleteCenter(Integer id) {
+    log.info("Borrando el centro con id {}", id);
+    centerRepository.delete(getCenterById(id));
   }
 }

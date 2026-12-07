@@ -48,3 +48,54 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImFkbWluQGxvY2FsaG9zdC5lc
 ### ME 
 GET http://localhost:8080/api/v1/auth/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImpvYXF1aW5AbG9jYWxob3N0LmNvbSIsInN1YiI6ImpvYXF1aW4iLCJpYXQiOjE3OTQ1OTM3NTgsImV4cCI6MTc5NDU5MzkzOH0.nzYlS7Jfx9RZ6EZe2rJdbK3GuOm3NtMWicBWef9Z36k
+
+### ============ VARIABLES ============
+### Haz LOGIN ADMIN, copia el accessToken y pégalo aquí (dura 3 min; sube access-token-expiration en dev)
+@token = PEGA_AQUI_EL_ACCESS_TOKEN
+
+### ============ CENTERS ============
+
+### CENTERS - listar todos (200)
+GET http://localhost:8080/api/v1/centers
+Authorization: Bearer {{token}}
+
+### CENTERS - por id (200 / 404)
+GET http://localhost:8080/api/v1/centers/1
+Authorization: Bearer {{token}}
+
+### CENTERS - crear (201)
+POST http://localhost:8080/api/v1/centers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vedruna Sevilla",
+  "city": "Sevilla",
+  "contactEmail": "info@vedruna.es"
+}
+
+### CENTERS - crear con datos inválidos (400)
+POST http://localhost:8080/api/v1/centers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "city": "Sevilla",
+  "contactEmail": "no-es-un-email"
+}
+
+### CENTERS - editar (200 / 404 / 409)
+PUT http://localhost:8080/api/v1/centers/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vedruna Sevilla Norte",
+  "city": "Sevilla",
+  "contactEmail": "info@vedruna.es"
+}
+
+### CENTERS - borrar (204 / 404)
+DELETE http://localhost:8080/api/v1/centers/1
+Authorization: Bearer {{token}}
