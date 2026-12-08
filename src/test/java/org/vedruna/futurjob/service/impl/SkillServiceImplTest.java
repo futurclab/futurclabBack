@@ -23,11 +23,9 @@ import org.vedruna.futurjob.persistance.repository.SkillRepository;
 @ExtendWith(MockitoExtension.class)
 class SkillServiceImplTest {
 
-  @Mock
-  private SkillRepository repository;
+  @Mock private SkillRepository repository;
 
-  @InjectMocks
-  private SkillServiceImpl service;
+  @InjectMocks private SkillServiceImpl service;
 
   @Test
   void getAll_returnsAllEntities() {
