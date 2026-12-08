@@ -1,69 +1,128 @@
 package org.vedruna.futurjob.service.impl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.CenterEntity;
 import org.vedruna.futurjob.persistance.repository.CenterRepository;
-import org.vedruna.futurjob.service.CenterService;
 
-/**
- * Implementación de {@link CenterService}.
- *
- * <p>{@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la registra como
- * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para inyectar el
- * repositorio.
- */
-@Slf4j
-@Service
-@AllArgsConstructor
-public class CenterServiceImpl implements CenterService {
+@ExtendWith(MockitoExtension.class)
+class CenterServiceImplTest {
 
-  /** Repositorio de centros. */
-  private final CenterRepository centerRepository;
+  @Mock private CenterRepository repository;
 
-  @Override
-  public List<CenterEntity> getAllCenters() {
-    log.info("Listando todos los centros");
-    return centerRepository.findAll();
+  @InjectMocks private CenterServiceImpl service;
+
+  @Test
+  void getAll_returnsAllEntities() {
+    List<CenterEntity> expected = List.of(new CenterEntity(), new CenterEntity());
+    when(repository.findAll()).thenReturn(expected);
+
+    assertEquals(expected, service.getAllCenters());
   }
 
-  @Override
-  public CenterEntity getCenterById(Integer id) {
-    log.info("Buscando el centro con id {}", id);
-    return centerRepository
-        .findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Centro", id));
+  @Test
+  void getById_returnsEntityWhenFound() {
+    CenterEntity entity = new CenterEntity();
+    when(repository.findById(1)).thenReturn(Optional.of(entity));
+
+    assertSame(entity, service.getCenterById(1));
   }
 
-  @Override
-  public CenterEntity createCenter(CenterEntity center) {
-    log.info("Creando el centro '{}'", center.getName());
-    if (centerRepository.existsByName(center.getName())) {
-      throw new DuplicateResourceException("Centro", "nombre", center.getName());
-    }
-    return centerRepository.save(center);
+  @Test
+  void getById_throwsWhenNotFound() {
+    when(repository.findById(99)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.getCenterById(99));
   }
 
-  @Override
-  public CenterEntity updateCenter(Integer id, CenterEntity center) {
-    log.info("Editando el centro con id {}", id);
-    CenterEntity existing = getCenterById(id);
-    if (centerRepository.existsByNameAndCenterIdNot(center.getName(), id)) {
-      throw new DuplicateResourceException("Centro", "nombre", center.getName());
-    }
-    existing.setName(center.getName());
-    existing.setCity(center.getCity());
-    existing.setContactEmail(center.getContactEmail());
-    return centerRepository.save(existing);
+  @Test
+  void create_savesAndReturnsEntity() {
+    CenterEntity entity = new CenterEntity();
+    entity.setName("Vedruna");
+    when(repository.existsByName("Vedruna")).thenReturn(false);
+    when(repository.save(entity)).thenReturn(entity);
+
+    assertSame(entity, service.createCenter(entity));
+    verify(repository).save(entity);
   }
 
-  @Override
-  public void deleteCenter(Integer id) {
-    log.info("Borrando el centro con id {}", id);
-    centerRepository.delete(getCenterById(id));
+  @Test
+  void create_throwsWhenNameAlreadyExists() {
+    CenterEntity entity = new CenterEntity();
+    entity.setName("Vedruna");
+    when(repository.existsByName("Vedruna")).thenReturn(true);
+
+    assertThrows(DuplicateResourceException.class, () -> service.createCenter(entity));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void update_copiesFieldsIntoExistingEntityAndSavesIt() {
+    CenterEntity existing = new CenterEntity();
+    existing.setName("Old");
+    CenterEntity incoming = new CenterEntity();
+    incoming.setName("New");
+    when(repository.findById(1)).thenReturn(Optional.of(existing));
+    when(repository.existsByNameAndCenterIdNot("New", 1)).thenReturn(false);
+    when(repository.save(existing)).thenReturn(existing);
+
+    CenterEntity result = service.updateCenter(1, incoming);
+
+    assertSame(existing, result);
+    assertEquals("New", existing.getName());
+    verify(repository).save(existing);
+  }
+
+  @Test
+  void update_throwsWhenEntityDoesNotExist() {
+    CenterEntity incoming = new CenterEntity();
+    when(repository.findById(99)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.updateCenter(99, incoming));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void update_throwsWhenNameBelongsToAnotherCenter() {
+    CenterEntity incoming = new CenterEntity();
+    incoming.setName("Repetido");
+    when(repository.findById(1)).thenReturn(Optional.of(new CenterEntity()));
+    when(repository.existsByNameAndCenterIdNot("Repetido", 1)).thenReturn(true);
+
+    assertThrows(DuplicateResourceException.class, () -> service.updateCenter(1, incoming));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void delete_deletesExistingEntity() {
+    CenterEntity entity = new CenterEntity();
+    when(repository.findById(1)).thenReturn(Optional.of(entity));
+
+    service.deleteCenter(1);
+
+    verify(repository).delete(entity);
+  }
+
+  @Test
+  void delete_throwsWhenEntityDoesNotExist() {
+    when(repository.findById(99)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.deleteCenter(99));
+    verify(repository, never()).delete(any());
   }
 }
