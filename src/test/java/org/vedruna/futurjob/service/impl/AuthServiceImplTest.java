@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +23,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.vedruna.futurjob.controller.dto.authdto.AuthResponseDto;
+import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.InvalidRefreshTokenException;
+import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.RolEntity;
 import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.persistance.repository.RolRepository;
@@ -124,10 +128,34 @@ class AuthServiceImplTest {
 
     when(rolRepo.findByRolName("USER")).thenReturn(Optional.empty());
 
-    NoSuchElementException ex =
-        assertThrows(NoSuchElementException.class, () -> authService.register(inputUser));
+    ResourceNotFoundException ex =
+        assertThrows(ResourceNotFoundException.class, () -> authService.register(inputUser));
 
-    assertEquals("Rol not found", ex.getMessage());
+    assertEquals("Rol 'USER' no encontrado", ex.getMessage());
+  }
+
+  @Test
+  void testRegister_usernameAlreadyExists() {
+    UserEntity inputUser = new UserEntity();
+    inputUser.setUsername("john");
+
+    when(userRepo.existsByUsername("john")).thenReturn(true);
+
+    assertThrows(DuplicateResourceException.class, () -> authService.register(inputUser));
+    verify(userRepo, never()).save(any());
+  }
+
+  @Test
+  void testRegister_emailAlreadyExists() {
+    UserEntity inputUser = new UserEntity();
+    inputUser.setUsername("john");
+    inputUser.setEmail("john@mail.com");
+
+    when(userRepo.existsByUsername("john")).thenReturn(false);
+    when(userRepo.existsByEmail("john@mail.com")).thenReturn(true);
+
+    assertThrows(DuplicateResourceException.class, () -> authService.register(inputUser));
+    verify(userRepo, never()).save(any());
   }
 
   @Test
@@ -160,10 +188,11 @@ class AuthServiceImplTest {
     when(jwtService.getUsernameFromRefreshToken(refreshToken))
         .thenThrow(new JwtException("Token is malformed"));
 
-    IllegalArgumentException ex =
-        assertThrows(IllegalArgumentException.class, () -> authService.refreshToken(refreshToken));
+    InvalidRefreshTokenException ex =
+        assertThrows(
+            InvalidRefreshTokenException.class, () -> authService.refreshToken(refreshToken));
 
-    assertTrue(ex.getMessage().contains("Refresh Token inválido: Token is malformed"));
+    assertTrue(ex.getMessage().contains("Refresh Token inválido"));
   }
 
   @Test
@@ -178,8 +207,9 @@ class AuthServiceImplTest {
     when(userDetailsService.loadUserByUsername(username)).thenReturn(userEntity);
     when(jwtService.isRefreshTokenValid(refreshToken, userEntity)).thenReturn(false);
 
-    IllegalArgumentException ex =
-        assertThrows(IllegalArgumentException.class, () -> authService.refreshToken(refreshToken));
+    InvalidRefreshTokenException ex =
+        assertThrows(
+            InvalidRefreshTokenException.class, () -> authService.refreshToken(refreshToken));
 
     assertTrue(ex.getMessage().contains("Refresh Token expirado o no válido para el usuario."));
   }

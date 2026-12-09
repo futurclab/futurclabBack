@@ -13,11 +13,8 @@ import org.vedruna.futurjob.service.RolService;
 /**
  * Implementación de {@link RolService}.
  *
- * <p>
- * {@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la
- * registra como
- * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para
- * inyectar el
+ * <p>{@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la registra como
+ * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para inyectar el
  * repositorio.
  */
 @Slf4j
@@ -25,46 +22,44 @@ import org.vedruna.futurjob.service.RolService;
 @AllArgsConstructor
 public class RolServiceImpl implements RolService {
 
-    /** Repositorio de roles. */
-    private final RolRepository rolRepository;
+  /** Repositorio de roles. */
+  private final RolRepository rolRepository;
 
-    @Override
-    public List<RolEntity> getAllRoles() {
-        log.info("Listando todos los roles");
-        return rolRepository.findAll();
-    }
+  @Override
+  public List<RolEntity> getAllRoles() {
+    log.info("Listando todos los roles");
+    return rolRepository.findAll();
+  }
 
-    @Override
-    public RolEntity getRolById(Integer id) {
-        log.info("Buscando un rol con id {}", id);
-        return rolRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Rol", id));
-    }
+  @Override
+  public RolEntity getRolById(Integer id) {
+    log.info("Buscando un rol con id {}", id);
+    return rolRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rol", id));
+  }
 
-    @Override
-    public RolEntity createRol(RolEntity rol) {
-        log.info("Creando un rol '{}'", rol.getRolName());
-        if (rolRepository.existsByRolName(rol.getRolName())) {
-            throw new DuplicateResourceException("Rol", "nombre", rol.getRolName());
-        }
-        return rolRepository.save(rol);
+  @Override
+  public RolEntity createRol(RolEntity rol) {
+    log.info("Creando un rol '{}'", rol.getRolName());
+    if (rolRepository.existsByRolName(rol.getRolName())) {
+      throw new DuplicateResourceException("Rol", "nombre", rol.getRolName());
     }
+    return rolRepository.save(rol);
+  }
 
-    @Override
-    public RolEntity updateRol(Integer id, RolEntity rol) {
-        log.info("Editando un rol con id {}", id);
-        RolEntity existing = getRolById(id);
-        if (rolRepository.existsByRolNameAndRolIdNot(rol.getRolName(), id)) {
-            throw new DuplicateResourceException("Rol", "nombre", rol.getRolName());
-        }
-        existing.setRolName(rol.getRolName());
-        return rolRepository.save(existing);
+  @Override
+  public RolEntity updateRol(Integer id, RolEntity rol) {
+    log.info("Editando un rol con id {}", id);
+    RolEntity existing = getRolById(id);
+    if (rolRepository.existsByRolNameAndRolIdNot(rol.getRolName(), id)) {
+      throw new DuplicateResourceException("Rol", "nombre", rol.getRolName());
     }
+    existing.setRolName(rol.getRolName());
+    return rolRepository.save(existing);
+  }
 
-    @Override
-    public void deleteRol(Integer id) {
-        log.info("Borrando un rol con id {}", id);
-        rolRepository.delete(getRolById(id));
-    }
+  @Override
+  public void deleteRol(Integer id) {
+    log.info("Borrando un rol con id {}", id);
+    rolRepository.delete(getRolById(id));
+  }
 }

@@ -181,3 +181,47 @@ Content-Type: application/json
 ### SKILLS - borrar (204 / 404 / 409)
 DELETE http://localhost:8080/api/v1/skills/1
 Authorization: Bearer {{token}}
+
+### ============ CYCLES ============
+### (necesita una rama existente: usa el branchId de una rama creada antes)
+
+### CYCLES - listar todos (200)
+GET http://localhost:8080/api/v1/cycles
+Authorization: Bearer {{token}}
+
+### CYCLES - por id (200 / 404)
+GET http://localhost:8080/api/v1/cycles/1
+Authorization: Bearer {{token}}
+
+### CYCLES - crear (201 / 400 / 404 rama inexistente / 409)
+POST http://localhost:8080/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Desarrollo de Aplicaciones Web",
+  "branchId": 1
+}
+
+### CYCLES - crear sin rama (400)
+POST http://localhost:8080/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Sin rama"
+}
+
+### CYCLES - editar (200 / 404 / 409)
+PUT http://localhost:8080/api/v1/cycles/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Desarrollo de Aplicaciones Web (editado)",
+  "branchId": 1
+}
+
+### CYCLES - borrar (204 / 404 / 409)
+DELETE http://localhost:8080/api/v1/cycles/1
+Authorization: Bearer {{token}}

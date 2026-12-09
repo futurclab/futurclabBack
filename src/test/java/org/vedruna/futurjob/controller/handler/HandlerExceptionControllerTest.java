@@ -134,7 +134,7 @@ class HandlerExceptionControllerTest {
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     ProblemDetail pd = (ProblemDetail) response.getBody();
     assertNotNull(pd);
-    assertEquals("The requested film was not found.", pd.getDetail());
+    assertEquals("The requested user was not found.", pd.getDetail());
   }
 
   @Test
