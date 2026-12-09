@@ -21,78 +21,75 @@ import org.vedruna.futurjob.service.SkillService;
 @ExtendWith(MockitoExtension.class)
 class SkillControllerImplTest {
 
-    @Mock
-    private SkillService service;
+  @Mock private SkillService service;
 
-    @Mock
-    private SkillConverter converter;
+  @Mock private SkillConverter converter;
 
-    @InjectMocks
-    private SkillControllerImpl controller;
+  @InjectMocks private SkillControllerImpl controller;
 
-    @Test
-    void getAll_returns200WithDtos() {
-        List<SkillEntity> entities = List.of(new SkillEntity());
-        List<SkillDto> dtos = List.of(new SkillDto());
-        when(service.getAllSkills()).thenReturn(entities);
-        when(converter.toDtoList(entities)).thenReturn(dtos);
+  @Test
+  void getAll_returns200WithDtos() {
+    List<SkillEntity> entities = List.of(new SkillEntity());
+    List<SkillDto> dtos = List.of(new SkillDto());
+    when(service.getAllSkills()).thenReturn(entities);
+    when(converter.toDtoList(entities)).thenReturn(dtos);
 
-        ResponseEntity<List<SkillDto>> response = controller.getAll();
+    ResponseEntity<List<SkillDto>> response = controller.getAll();
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(dtos, response.getBody());
-    }
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(dtos, response.getBody());
+  }
 
-    @Test
-    void getById_returns200WithDto() {
-        SkillEntity entity = new SkillEntity();
-        SkillDto dto = new SkillDto();
-        when(service.getSkillById(1)).thenReturn(entity);
-        when(converter.toDto(entity)).thenReturn(dto);
+  @Test
+  void getById_returns200WithDto() {
+    SkillEntity entity = new SkillEntity();
+    SkillDto dto = new SkillDto();
+    when(service.getSkillById(1)).thenReturn(entity);
+    when(converter.toDto(entity)).thenReturn(dto);
 
-        ResponseEntity<SkillDto> response = controller.getById(1);
+    ResponseEntity<SkillDto> response = controller.getById(1);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertSame(dto, response.getBody());
-    }
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertSame(dto, response.getBody());
+  }
 
-    @Test
-    void create_returns201WithCreatedDto() {
-        SkillDto input = new SkillDto();
-        SkillEntity toSave = new SkillEntity();
-        SkillEntity saved = new SkillEntity();
-        SkillDto output = new SkillDto();
-        when(converter.toEntity(input)).thenReturn(toSave);
-        when(service.createSkill(toSave)).thenReturn(saved);
-        when(converter.toDto(saved)).thenReturn(output);
+  @Test
+  void create_returns201WithCreatedDto() {
+    SkillDto input = new SkillDto();
+    SkillEntity toSave = new SkillEntity();
+    SkillEntity saved = new SkillEntity();
+    SkillDto output = new SkillDto();
+    when(converter.toEntity(input)).thenReturn(toSave);
+    when(service.createSkill(toSave)).thenReturn(saved);
+    when(converter.toDto(saved)).thenReturn(output);
 
-        ResponseEntity<SkillDto> response = controller.create(input);
+    ResponseEntity<SkillDto> response = controller.create(input);
 
-        assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertSame(output, response.getBody());
-    }
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    assertSame(output, response.getBody());
+  }
 
-    @Test
-    void update_returns200WithUpdatedDto() {
-        SkillDto input = new SkillDto();
-        SkillEntity incoming = new SkillEntity();
-        SkillEntity updated = new SkillEntity();
-        SkillDto output = new SkillDto();
-        when(converter.toEntity(input)).thenReturn(incoming);
-        when(service.updateSkill(1, incoming)).thenReturn(updated);
-        when(converter.toDto(updated)).thenReturn(output);
+  @Test
+  void update_returns200WithUpdatedDto() {
+    SkillDto input = new SkillDto();
+    SkillEntity incoming = new SkillEntity();
+    SkillEntity updated = new SkillEntity();
+    SkillDto output = new SkillDto();
+    when(converter.toEntity(input)).thenReturn(incoming);
+    when(service.updateSkill(1, incoming)).thenReturn(updated);
+    when(converter.toDto(updated)).thenReturn(output);
 
-        ResponseEntity<SkillDto> response = controller.update(1, input);
+    ResponseEntity<SkillDto> response = controller.update(1, input);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertSame(output, response.getBody());
-    }
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertSame(output, response.getBody());
+  }
 
-    @Test
-    void delete_returns204AndDelegatesToService() {
-        ResponseEntity<Void> response = controller.delete(1);
+  @Test
+  void delete_returns204AndDelegatesToService() {
+    ResponseEntity<Void> response = controller.delete(1);
 
-        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-        verify(service).deleteSkill(1);
-    }
+    assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+    verify(service).deleteSkill(1);
+  }
 }

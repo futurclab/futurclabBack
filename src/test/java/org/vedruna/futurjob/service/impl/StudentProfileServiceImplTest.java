@@ -33,23 +33,17 @@ import org.vedruna.futurjob.persistance.repository.UserRepository;
 @ExtendWith(MockitoExtension.class)
 class StudentProfileServiceImplTest {
 
-  @Mock
-  private StudentProfileRepository repository;
+  @Mock private StudentProfileRepository repository;
 
-  @Mock
-  private UserRepository userRepository;
+  @Mock private UserRepository userRepository;
 
-  @Mock
-  private CycleRepository cycleRepository;
+  @Mock private CycleRepository cycleRepository;
 
-  @Mock
-  private CenterRepository centerRepository;
+  @Mock private CenterRepository centerRepository;
 
-  @Mock
-  private SkillRepository skillRepository;
+  @Mock private SkillRepository skillRepository;
 
-  @InjectMocks
-  private StudentProfileServiceImpl service;
+  @InjectMocks private StudentProfileServiceImpl service;
 
   private void stubUserCycleCenter() {
     when(userRepository.findById(1)).thenReturn(Optional.of(new UserEntity()));

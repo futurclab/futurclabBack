@@ -20,11 +20,8 @@ import org.vedruna.futurjob.service.StudentProfileService;
 /**
  * Implementación de {@link StudentProfileService}.
  *
- * <p>
- * {@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la
- * registra como
- * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para
- * inyectar los
+ * <p>{@code @Slf4j}: habilita el logger {@code log} (Lombok). {@code @Service}: la registra como
+ * bean de servicio. {@code @AllArgsConstructor}: genera el constructor para inyectar los
  * repositorios.
  */
 @Slf4j
@@ -44,10 +41,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
   /** Repositorio de centros, para comprobar que el centro del perfil existe. */
   private final CenterRepository centerRepository;
 
-  /**
-   * Repositorio de habilidades, para comprobar que las habilidades del perfil
-   * existen.
-   */
+  /** Repositorio de habilidades, para comprobar que las habilidades del perfil existen. */
   private final SkillRepository skillRepository;
 
   @Override
@@ -105,12 +99,10 @@ public class StudentProfileServiceImpl implements StudentProfileService {
   }
 
   /**
-   * Comprueba que el usuario no tenga ya otro perfil de estudiante distinto del
-   * que se edita.
+   * Comprueba que el usuario no tenga ya otro perfil de estudiante distinto del que se edita.
    *
-   * @param userId    id del usuario a comprobar.
-   * @param currentId id del perfil que se está editando, o {@code null} si se
-   *                  está creando.
+   * @param userId id del usuario a comprobar.
+   * @param currentId id del perfil que se está editando, o {@code null} si se está creando.
    * @throws DuplicateResourceException si el usuario ya tiene otro perfil.
    */
   private void ensureUserHasNoOtherProfile(Integer userId, Integer currentId) {
@@ -125,12 +117,11 @@ public class StudentProfileServiceImpl implements StudentProfileService {
   }
 
   /**
-   * Busca el usuario, el ciclo, el centro y las habilidades por id y los asigna
-   * al perfil.
+   * Busca el usuario, el ciclo, el centro y las habilidades por id y los asigna al perfil.
    *
-   * @param profile  perfil al que se asignan las relaciones.
-   * @param userId   id del usuario.
-   * @param cycleId  id del ciclo.
+   * @param profile perfil al que se asignan las relaciones.
+   * @param userId id del usuario.
+   * @param cycleId id del ciclo.
    * @param centerId id del centro.
    * @param skillIds ids de las habilidades (puede ser {@code null} o vacío).
    * @throws ResourceNotFoundException si alguno de los elementos no existe.

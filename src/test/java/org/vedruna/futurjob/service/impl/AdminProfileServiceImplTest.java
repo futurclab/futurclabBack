@@ -1,35 +1,51 @@
 package org.vedruna.futurjob.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.AdminProfileEntity;
+import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.persistance.repository.AdminProfileRepository;
+import org.vedruna.futurjob.persistance.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AdminProfileServiceImplTest {
 
   @Mock private AdminProfileRepository repository;
 
+  @Mock private UserRepository userRepository;
+
   @InjectMocks private AdminProfileServiceImpl service;
+
+  private void stubRelations() {
+    when(userRepository.findById(1)).thenReturn(Optional.of(new UserEntity()));
+  }
+
+  private AdminProfileEntity filled() {
+    AdminProfileEntity entity = new AdminProfileEntity();
+    entity.setName("Laura");
+    entity.setSurname("García");
+    return entity;
+  }
 
   @Test
   void getAll_returnsAllEntities() {
-    List<AdminProfileEntity> expected = List.of(new AdminProfileEntity(), new AdminProfileEntity());
+    List<AdminProfileEntity> expected = List.of(new AdminProfileEntity());
     when(repository.findAll()).thenReturn(expected);
 
     assertEquals(expected, service.getAllAdminProfiles());
@@ -40,60 +56,104 @@ class AdminProfileServiceImplTest {
     AdminProfileEntity entity = new AdminProfileEntity();
     when(repository.findById(1)).thenReturn(Optional.of(entity));
 
-    Optional<AdminProfileEntity> result = service.getAdminProfileById(1);
-
-    assertTrue(result.isPresent());
-    assertSame(entity, result.get());
+    assertSame(entity, service.getAdminProfileById(1));
   }
 
   @Test
-  void getById_returnsEmptyWhenNotFound() {
+  void getById_throwsWhenNotFound() {
     when(repository.findById(99)).thenReturn(Optional.empty());
 
-    assertTrue(service.getAdminProfileById(99).isEmpty());
+    assertThrows(ResourceNotFoundException.class, () -> service.getAdminProfileById(99));
   }
 
   @Test
-  void create_savesAndReturnsEntity() {
-    AdminProfileEntity entity = new AdminProfileEntity();
+  void create_assignsRelationsAndSaves() {
+    AdminProfileEntity entity = filled();
+    stubRelations();
     when(repository.save(entity)).thenReturn(entity);
 
-    assertSame(entity, service.createAdminProfile(entity));
+    AdminProfileEntity result = service.createAdminProfile(entity, 1);
+
+    assertSame(entity, result);
+    assertNotNull(entity.getUser());
     verify(repository).save(entity);
   }
 
   @Test
-  void update_copiesFieldsIntoExistingEntityAndSavesIt() {
+  void create_throwsWhenAlreadyExists() {
+    AdminProfileEntity other = new AdminProfileEntity();
+    other.setAdminProfileId(99);
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(other));
+
+    assertThrows(DuplicateResourceException.class, () -> service.createAdminProfile(filled(), 1));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void create_throwsWhenUserDoesNotExist() {
+    when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.createAdminProfile(filled(), 1));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void update_copiesFieldsAndRelationsIntoExistingEntity() {
     AdminProfileEntity existing = new AdminProfileEntity();
-    existing.setName("Old");
-    AdminProfileEntity incoming = new AdminProfileEntity();
-    incoming.setName("New");
-    when(repository.findById(1)).thenReturn(Optional.of(existing));
+    existing.setAdminProfileId(10);
+    AdminProfileEntity incoming = filled();
+    when(repository.findById(10)).thenReturn(Optional.of(existing));
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(existing));
+    stubRelations();
     when(repository.save(existing)).thenReturn(existing);
 
-    AdminProfileEntity result = service.updateAdminProfile(1, incoming);
+    AdminProfileEntity result = service.updateAdminProfile(10, incoming, 1);
 
     assertSame(existing, result);
-    assertEquals("New", existing.getName());
+    assertEquals("Laura", existing.getName());
+    assertEquals("García", existing.getSurname());
+    assertNotNull(existing.getUser());
     verify(repository).save(existing);
   }
 
   @Test
   void update_throwsWhenEntityDoesNotExist() {
-    AdminProfileEntity incoming = new AdminProfileEntity();
     when(repository.findById(99)).thenReturn(Optional.empty());
 
-    NoSuchElementException ex =
-        assertThrows(NoSuchElementException.class, () -> service.updateAdminProfile(99, incoming));
-
-    assertEquals("Admin profile not found", ex.getMessage());
+    assertThrows(
+        ResourceNotFoundException.class, () -> service.updateAdminProfile(99, filled(), 1));
     verify(repository, never()).save(any());
   }
 
   @Test
-  void delete_deletesById() {
+  void update_throwsWhenAnotherEntityAlreadyExists() {
+    AdminProfileEntity existing = new AdminProfileEntity();
+    existing.setAdminProfileId(10);
+    AdminProfileEntity other = new AdminProfileEntity();
+    other.setAdminProfileId(99);
+    when(repository.findById(10)).thenReturn(Optional.of(existing));
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(other));
+
+    assertThrows(
+        DuplicateResourceException.class, () -> service.updateAdminProfile(10, filled(), 1));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void delete_deletesExistingEntity() {
+    AdminProfileEntity entity = new AdminProfileEntity();
+    when(repository.findById(1)).thenReturn(Optional.of(entity));
+
     service.deleteAdminProfile(1);
 
-    verify(repository).deleteById(1);
+    verify(repository).delete(entity);
+  }
+
+  @Test
+  void delete_throwsWhenEntityDoesNotExist() {
+    when(repository.findById(99)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.deleteAdminProfile(99));
+    verify(repository, never()).delete(any());
   }
 }
