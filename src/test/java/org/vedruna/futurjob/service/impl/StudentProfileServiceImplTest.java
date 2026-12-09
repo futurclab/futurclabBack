@@ -10,27 +10,56 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
+import org.vedruna.futurjob.persistance.model.CenterEntity;
+import org.vedruna.futurjob.persistance.model.CycleEntity;
+import org.vedruna.futurjob.persistance.model.SkillEntity;
 import org.vedruna.futurjob.persistance.model.StudentProfileEntity;
+import org.vedruna.futurjob.persistance.model.UserEntity;
+import org.vedruna.futurjob.persistance.repository.CenterRepository;
+import org.vedruna.futurjob.persistance.repository.CycleRepository;
+import org.vedruna.futurjob.persistance.repository.SkillRepository;
 import org.vedruna.futurjob.persistance.repository.StudentProfileRepository;
+import org.vedruna.futurjob.persistance.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 class StudentProfileServiceImplTest {
 
-  @Mock private StudentProfileRepository repository;
+  @Mock
+  private StudentProfileRepository repository;
 
-  @InjectMocks private StudentProfileServiceImpl service;
+  @Mock
+  private UserRepository userRepository;
+
+  @Mock
+  private CycleRepository cycleRepository;
+
+  @Mock
+  private CenterRepository centerRepository;
+
+  @Mock
+  private SkillRepository skillRepository;
+
+  @InjectMocks
+  private StudentProfileServiceImpl service;
+
+  private void stubUserCycleCenter() {
+    when(userRepository.findById(1)).thenReturn(Optional.of(new UserEntity()));
+    when(cycleRepository.findById(2)).thenReturn(Optional.of(new CycleEntity()));
+    when(centerRepository.findById(3)).thenReturn(Optional.of(new CenterEntity()));
+  }
 
   @Test
   void getAll_returnsAllEntities() {
-    List<StudentProfileEntity> expected =
-        List.of(new StudentProfileEntity(), new StudentProfileEntity());
+    List<StudentProfileEntity> expected = List.of(new StudentProfileEntity());
     when(repository.findAll()).thenReturn(expected);
 
     assertEquals(expected, service.getAllStudentProfiles());
@@ -41,61 +70,171 @@ class StudentProfileServiceImplTest {
     StudentProfileEntity entity = new StudentProfileEntity();
     when(repository.findById(1)).thenReturn(Optional.of(entity));
 
-    Optional<StudentProfileEntity> result = service.getStudentProfileById(1);
-
-    assertTrue(result.isPresent());
-    assertSame(entity, result.get());
+    assertSame(entity, service.getStudentProfileById(1));
   }
 
   @Test
-  void getById_returnsEmptyWhenNotFound() {
+  void getById_throwsWhenNotFound() {
     when(repository.findById(99)).thenReturn(Optional.empty());
 
-    assertTrue(service.getStudentProfileById(99).isEmpty());
+    assertThrows(ResourceNotFoundException.class, () -> service.getStudentProfileById(99));
   }
 
   @Test
-  void create_savesAndReturnsEntity() {
-    StudentProfileEntity entity = new StudentProfileEntity();
-    when(repository.save(entity)).thenReturn(entity);
+  void create_assignsRelationsAndSkillsAndSaves() {
+    StudentProfileEntity profile = new StudentProfileEntity();
+    stubUserCycleCenter();
+    when(skillRepository.findAllById(Set.of(4, 5)))
+        .thenReturn(List.of(new SkillEntity(), new SkillEntity()));
+    when(repository.save(profile)).thenReturn(profile);
 
-    assertSame(entity, service.createStudentProfile(entity));
-    verify(repository).save(entity);
+    StudentProfileEntity result = service.createStudentProfile(profile, 1, 2, 3, Set.of(4, 5));
+
+    assertSame(profile, result);
+    assertTrue(profile.getUser() != null);
+    assertTrue(profile.getCycle() != null);
+    assertTrue(profile.getCenter() != null);
+    assertEquals(2, profile.getSkills().size());
+    verify(repository).save(profile);
   }
 
   @Test
-  void update_copiesFieldsIntoExistingEntityAndSavesIt() {
+  void create_withoutSkills_leavesSkillsEmpty() {
+    StudentProfileEntity profile = new StudentProfileEntity();
+    stubUserCycleCenter();
+    when(repository.save(profile)).thenReturn(profile);
+
+    service.createStudentProfile(profile, 1, 2, 3, null);
+
+    assertTrue(profile.getSkills().isEmpty());
+    verify(skillRepository, never()).findAllById(any());
+  }
+
+  @Test
+  void create_throwsWhenUserAlreadyHasProfile() {
     StudentProfileEntity existing = new StudentProfileEntity();
+    existing.setStudentProfileId(10);
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(existing));
+
+    assertThrows(
+        DuplicateResourceException.class,
+        () -> service.createStudentProfile(new StudentProfileEntity(), 1, 2, 3, null));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void create_throwsWhenUserDoesNotExist() {
+    when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> service.createStudentProfile(new StudentProfileEntity(), 1, 2, 3, null));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void create_throwsWhenCycleDoesNotExist() {
+    when(userRepository.findById(1)).thenReturn(Optional.of(new UserEntity()));
+    when(cycleRepository.findById(2)).thenReturn(Optional.empty());
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> service.createStudentProfile(new StudentProfileEntity(), 1, 2, 3, null));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void create_throwsWhenCenterDoesNotExist() {
+    when(userRepository.findById(1)).thenReturn(Optional.of(new UserEntity()));
+    when(cycleRepository.findById(2)).thenReturn(Optional.of(new CycleEntity()));
+    when(centerRepository.findById(3)).thenReturn(Optional.empty());
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> service.createStudentProfile(new StudentProfileEntity(), 1, 2, 3, null));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void create_throwsWhenSomeSkillDoesNotExist() {
+    stubUserCycleCenter();
+    when(skillRepository.findAllById(Set.of(4, 5))).thenReturn(List.of(new SkillEntity()));
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> service.createStudentProfile(new StudentProfileEntity(), 1, 2, 3, Set.of(4, 5)));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void update_copiesFieldsAndRelationsIntoExistingEntity() {
+    StudentProfileEntity existing = new StudentProfileEntity();
+    existing.setStudentProfileId(10);
     existing.setName("Old");
     StudentProfileEntity incoming = new StudentProfileEntity();
     incoming.setName("New");
-    when(repository.findById(1)).thenReturn(Optional.of(existing));
+    incoming.setSurname("Surname");
+    incoming.setCvFile("cv.pdf");
+    incoming.setCity("Sevilla");
+    incoming.setAvailability("Mañanas");
+    incoming.setPresentation("Hola");
+    when(repository.findById(10)).thenReturn(Optional.of(existing));
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(existing));
+    stubUserCycleCenter();
     when(repository.save(existing)).thenReturn(existing);
 
-    StudentProfileEntity result = service.updateStudentProfile(1, incoming);
+    StudentProfileEntity result = service.updateStudentProfile(10, incoming, 1, 2, 3, null);
 
     assertSame(existing, result);
     assertEquals("New", existing.getName());
+    assertEquals("Surname", existing.getSurname());
+    assertEquals("cv.pdf", existing.getCvFile());
+    assertEquals("Sevilla", existing.getCity());
+    assertEquals("Mañanas", existing.getAvailability());
+    assertEquals("Hola", existing.getPresentation());
     verify(repository).save(existing);
   }
 
   @Test
   void update_throwsWhenEntityDoesNotExist() {
-    StudentProfileEntity incoming = new StudentProfileEntity();
     when(repository.findById(99)).thenReturn(Optional.empty());
 
-    NoSuchElementException ex =
-        assertThrows(
-            NoSuchElementException.class, () -> service.updateStudentProfile(99, incoming));
-
-    assertEquals("Student profile not found", ex.getMessage());
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> service.updateStudentProfile(99, new StudentProfileEntity(), 1, 2, 3, null));
     verify(repository, never()).save(any());
   }
 
   @Test
-  void delete_deletesById() {
+  void update_throwsWhenUserBelongsToAnotherProfile() {
+    StudentProfileEntity existing = new StudentProfileEntity();
+    existing.setStudentProfileId(10);
+    StudentProfileEntity other = new StudentProfileEntity();
+    other.setStudentProfileId(99);
+    when(repository.findById(10)).thenReturn(Optional.of(existing));
+    when(repository.findByUserUserId(1)).thenReturn(Optional.of(other));
+
+    assertThrows(
+        DuplicateResourceException.class,
+        () -> service.updateStudentProfile(10, new StudentProfileEntity(), 1, 2, 3, null));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void delete_deletesExistingEntity() {
+    StudentProfileEntity entity = new StudentProfileEntity();
+    when(repository.findById(1)).thenReturn(Optional.of(entity));
+
     service.deleteStudentProfile(1);
 
-    verify(repository).deleteById(1);
+    verify(repository).delete(entity);
+  }
+
+  @Test
+  void delete_throwsWhenEntityDoesNotExist() {
+    when(repository.findById(99)).thenReturn(Optional.empty());
+
+    assertThrows(ResourceNotFoundException.class, () -> service.deleteStudentProfile(99));
+    verify(repository, never()).delete(any());
   }
 }

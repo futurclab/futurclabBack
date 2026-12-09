@@ -225,3 +225,64 @@ Content-Type: application/json
 ### CYCLES - borrar (204 / 404 / 409)
 DELETE http://localhost:8080/api/v1/cycles/1
 Authorization: Bearer {{token}}
+
+### ============ STUDENT PROFILES (todos solo ADMIN) ============
+### Antes necesitas: un usuario (userId), un ciclo (cycleId), un centro (centerId) y, si quieres, habilidades (skillIds)
+
+### STUDENT PROFILES - listar todos (200)
+GET http://localhost:8080/api/v1/student-profiles
+Authorization: Bearer {{token}}
+
+### STUDENT PROFILES - por id (200 / 404)
+GET http://localhost:8080/api/v1/student-profiles/1
+Authorization: Bearer {{token}}
+
+### STUDENT PROFILES - crear (201 / 400 / 404 relación inexistente / 409 usuario con perfil)
+POST http://localhost:8080/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "surname": "Pérez",
+  "cvFile": "cv-ana.pdf",
+  "city": "Sevilla",
+  "availability": "Mañanas",
+  "presentation": "Estudiante de DAW buscando prácticas",
+  "userId": 2,
+  "cycleId": 1,
+  "centerId": 1,
+  "skillIds": [1, 2]
+}
+
+### STUDENT PROFILES - crear con datos inválidos (400)
+POST http://localhost:8080/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "userId": null
+}
+
+### STUDENT PROFILES - editar (200 / 404 / 409)
+PUT http://localhost:8080/api/v1/student-profiles/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana María",
+  "surname": "Pérez",
+  "cvFile": "cv-ana.pdf",
+  "city": "Sevilla",
+  "availability": "Tardes",
+  "presentation": "Estudiante de DAW buscando prácticas",
+  "userId": 2,
+  "cycleId": 1,
+  "centerId": 1,
+  "skillIds": [1]
+}
+
+### STUDENT PROFILES - borrar (204 / 404)
+DELETE http://localhost:8080/api/v1/student-profiles/1
+Authorization: Bearer {{token}}
