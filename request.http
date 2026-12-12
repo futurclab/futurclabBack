@@ -286,3 +286,72 @@ Content-Type: application/json
 ### STUDENT PROFILES - borrar (204 / 404)
 DELETE http://localhost:8080/api/v1/student-profiles/1
 Authorization: Bearer {{token}}
+
+### ============ USERS (todos solo ADMIN; la respuesta nunca lleva la contraseña) ============
+
+### USERS - listar todos (200)
+GET http://localhost:8080/api/v1/users
+Authorization: Bearer {{token}}
+
+### USERS - por id (200 / 404)
+GET http://localhost:8080/api/v1/users/1
+Authorization: Bearer {{token}}
+
+### USERS - crear (201 / 400 / 404 rol inexistente / 409 username o email repetido)
+POST http://localhost:8080/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "maria",
+  "email": "maria@example.com",
+  "password": "Password123",
+  "rolId": 2
+}
+
+### USERS - crear con datos inválidos (400: sin nombre, email mal formado, contraseña corta)
+POST http://localhost:8080/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "",
+  "email": "no-es-un-email",
+  "password": "123",
+  "rolId": null
+}
+
+### USERS - editar sin cambiar la contraseña (200 / 404 / 409)
+PUT http://localhost:8080/api/v1/users/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "maria",
+  "email": "maria@example.com",
+  "rolId": 2,
+  "isLocked": false,
+  "isEnabled": true,
+  "accountExpirationDate": "2028-12-31",
+  "credentialsExpirationDate": "2027-12-31"
+}
+
+### USERS - editar cambiando la contraseña (200)
+PUT http://localhost:8080/api/v1/users/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "maria",
+  "email": "maria@example.com",
+  "password": "NuevaPassword123",
+  "rolId": 2,
+  "isLocked": false,
+  "isEnabled": true,
+  "accountExpirationDate": "2028-12-31",
+  "credentialsExpirationDate": "2027-12-31"
+}
+
+### USERS - borrar (204 / 404 / 409 si tiene perfiles asociados). No borres tu propio usuario admin.
+DELETE http://localhost:8080/api/v1/users/3
+Authorization: Bearer {{token}}
