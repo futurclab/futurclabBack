@@ -100,10 +100,11 @@ class AuthControllerImplTest {
 
     when(userConverter.toDto(userLogueado)).thenReturn(expectedDto);
 
-    UserDto result = authController.me(userLogueado);
+    ResponseEntity<UserDto> response = authController.me(userLogueado);
 
-    assertNotNull(result);
-    assertEquals(expectedDto, result);
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertEquals(expectedDto, response.getBody());
     verify(userConverter).toDto(userLogueado);
   }
 

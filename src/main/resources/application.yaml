@@ -2,12 +2,18 @@ spring:
   application:
     name: futurjob
 
+  # Carga las variables secretas desde un archivo .env en la raíz del proyecto
+  # también funcionan y tienen prioridad sobre el .env.
+  config:
+    import: optional:file:.env[.properties]
+
   datasource:
-    # Cadena de conexion a la bbdd.
-    # Al poner el valor entre ${key:value} priorizamos la variable de entorno de nombre key. Si no la encuentra, toma el valor value.
-    url: jdbc:mysql://demoserveralba.mysql.database.azure.com/futurclab?useSSL=true&verifyServerCertificate=false&allowPublicKeyRetrieval=true
-    username: adminaz
-    password: Abcd1234
+    # Cadena de conexion a la bbdd. Se toma de la variable DB_URL (o de .env); si no existe,
+    # se usa una base de datos local.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/futurclab?useSSL=true&verifyServerCertificate=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    # La contraseña NO tiene valor por defecto: hay que definir DB_PASSWORD.
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -33,7 +39,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        # Solo se exponen los endpoints de observabilidad necesarios (antes estaba "*").
+        include: health,info,metrics
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
@@ -55,7 +62,11 @@ management:
         enabled: true
 
 auth:
-  access-token-secret-key: aM3I6FjqF2L3H1wQvGRb9J7Fc6OgezCpnMjMrxECJHk=
-  access-token-expiration: 180000
-  refresh-token-secret-key: DNfQXVPMvyL5TKLZ+ZCmhRAxixdbtz/IRoPKgXJMJGQ=
-  refresh-token-expiration: 604800000 
+  # Claves de firma de los JWT: Base64 de al menos 32 bytes. Sin valor por defecto: hay que definir
+  # JWT_ACCESS_SECRET y JWT_REFRESH_SECRET (se generan con: openssl rand -base64 32).
+  access-token-secret-key: ${JWT_ACCESS_SECRET}
+  # Duración del access token en milisegundos (por defecto, 1 hora).
+  access-token-expiration: ${JWT_ACCESS_EXPIRATION:3600000}
+  refresh-token-secret-key: ${JWT_REFRESH_SECRET}
+  # Duración del refresh token en milisegundos (por defecto, 7 días).
+  refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:604800000}

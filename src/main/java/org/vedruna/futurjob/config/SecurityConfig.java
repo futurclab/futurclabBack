@@ -3,6 +3,7 @@ package org.vedruna.futurjob.config;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,6 +19,9 @@ import org.vedruna.futurjob.filter.JwtAuthenticationFilter;
  * <p>Define la cadena de filtros de seguridad que se aplicarán a todas las peticiones HTTP,
  * configurando el acceso a los endpoints, la gestión de sesiones como sin estado (stateless) y la
  * integración del filtro JWT.
+ *
+ * <p>{@code @EnableMethodSecurity} activa las anotaciones {@code @PreAuthorize} de los
+ * controladores, que restringen cada endpoint por rol.
  */
 @Configuration
 @EnableWebSecurity
@@ -38,7 +42,15 @@ public class SecurityConfig {
    * Define la cadena de filtros de seguridad (SecurityFilterChain) que interceptará todas las
    * peticiones HTTP.
    *
-   * <p>Esta es la configuración central de la seguridad de la aplicación.
+   * <p>Reglas de acceso:
+   *
+   * <ul>
+   *   <li>Públicos: registro, login y refresh del token, la documentación Swagger/OpenAPI y los
+   *       endpoints {@code health} e {@code info} de actuator.
+   *   <li>Solo ADMIN: el resto de endpoints de actuator (por ejemplo, {@code metrics}).
+   *   <li>Cualquier otra petición requiere estar autenticado; el rol necesario lo decide cada
+   *       controlador con {@code @PreAuthorize}.
+   * </ul>
    *
    * @param http Objeto para configurar Spring Security a nivel HTTP.
    * @return La cadena de filtros de seguridad construida.
@@ -53,28 +65,38 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             authReq ->
                 authReq
-                    // Permite acceso sin autenticación a endpoints públicos y de documentación
-                    .requestMatchers("/api/v1/main/public")
+                    // Endpoints públicos de autenticación (registro, login y refresh)
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/auth/register",
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/refresh")
                     .permitAll()
-                    .requestMatchers("/v3/api-docs")
-                    .permitAll() // OpenAPI/Swagger Docs
-                    .requestMatchers("/swagger-ui/index.html")
-                    .permitAll() // Interfaz de Swagger
-                    .requestMatchers("/api/v1/auth/**")
-                    .permitAll() // Todos los endpoints de /auth (login, register)
+                    // Documentación OpenAPI y interfaz de Swagger (incluye sus recursos estáticos)
+                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .permitAll()
+                    // Observabilidad: solo health e info son públicos
+                    .requestMatchers("/actuator/health/**", "/actuator/info")
+                    .permitAll()
+                    // El resto de endpoints de actuator (metrics, etc.) solo para administradores
+                    .requestMatchers("/actuator/**")
+                    .hasRole("ADMIN")
                     // Cualquier otra petición requiere autenticación
                     .anyRequest()
                     .authenticated())
         // 3. Configura la gestión de sesiones como STATELESS
-        // Esto es crucial para el uso de JWT, ya que no se almacenan estados de sesión en el
+        // Esto es crucial para el uso de JWT, ya que no se almacenan estados de sesión
+        // en el
         // servidor
         .sessionManagement(
             sessionManager -> sessionManager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         // 4. Asigna el proveedor de autenticación personalizado
         .authenticationProvider(authProvider)
-        // 5. Agrega el filtro JWT antes del filtro estándar de autenticación por nombre de usuario
+        // 5. Agrega el filtro JWT antes del filtro estándar de autenticación por nombre
+        // de usuario
         // y contraseña
-        // Esto asegura que cada petición con un JWT sea autenticada antes de llegar a los recursos.
+        // Esto asegura que cada petición con un JWT sea autenticada antes de llegar a
+        // los recursos.
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

@@ -65,10 +65,11 @@ public class AuthControllerImpl implements AuthController {
    * automáticamente la entidad User del usuario logueado.
    *
    * @param userLogueado La entidad User del usuario autenticado, inyectada por Spring Security.
-   * @return UserDTO que contiene la información pública del usuario.
+   * @return ResponseEntity con estado 200 y el UserDTO que contiene la información pública del
+   *     usuario.
    */
-  public UserDto me(UserEntity userLogueado) {
-    return userConverter.toDto(userLogueado);
+  public ResponseEntity<UserDto> me(UserEntity userLogueado) {
+    return ResponseEntity.ok(userConverter.toDto(userLogueado));
   }
 
   /**
