@@ -23,6 +23,6 @@ public class BranchEntity {
   Integer branchId;
 
   /** Nombre de la rama. No puede repetirse. */
-  @Column(name = "nombre", nullable = false, unique = true)
+  @Column(name = "nombre", nullable = false, unique = true, length = 100)
   String name;
 }

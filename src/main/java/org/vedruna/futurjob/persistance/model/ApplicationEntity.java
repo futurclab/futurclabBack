@@ -32,8 +32,8 @@ public class ApplicationEntity {
   @Column(name = "fecha_solicitud", nullable = false)
   LocalDate applicationDate;
 
-  /** Estado de la solicitud (por ejemplo pendiente, aceptada o rechazada). */
-  @Column(name = "estado", nullable = false)
+  /** Estado de la solicitud. */
+  @Column(name = "estado", nullable = false, length = 45)
   String status;
 
   /** Mensaje que el estudiante envía a la empresa. */

@@ -26,7 +26,7 @@ public class CycleEntity {
   Integer cycleId;
 
   /** Nombre del ciclo. No puede repetirse. */
-  @Column(name = "nombre", nullable = false, unique = true)
+  @Column(name = "nombre", nullable = false, unique = true, length = 100)
   String name;
 
   /** Rama de estudios a la que pertenece el ciclo. */

@@ -13,7 +13,8 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,7 +25,8 @@ import org.springframework.security.core.userdetails.UserDetails;
  *
  * <p>Implementa {@link UserDetails} para que Spring Security pueda autenticarlo directamente.
  */
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "usuario")
 public class UserEntity implements UserDetails {
@@ -36,16 +38,16 @@ public class UserEntity implements UserDetails {
   Integer userId;
 
   /** Nombre de usuario con el que se inicia sesión. Es único. */
-  @Column(name = "nombre_usuario", unique = true, nullable = false)
+  @Column(name = "nombre_usuario", unique = true, nullable = false, length = 45)
   String username;
 
   /** Correo electrónico del usuario. Es único. */
-  @Column(name = "gmail", unique = true, nullable = false)
+  @Column(name = "gmail", unique = true, nullable = false, length = 90)
   String email;
 
-  /** Contraseña cifrada con BCrypt. Nunca se debe exponer en un DTO ni en los logs. */
+  /** Contraseña cifrada con BCrypt. Nunca debe exponerse en DTOs ni logs. */
   @ToString.Exclude
-  @Column(name = "contrasena", nullable = false)
+  @Column(name = "contrasena", nullable = false, length = 100)
   String password;
 
   /** Fecha en la que el usuario se inscribió en la plataforma. */
@@ -60,7 +62,7 @@ public class UserEntity implements UserDetails {
   @Column(name = "bloqueado", nullable = false)
   Boolean isLocked;
 
-  /** Fecha a partir de la cual las credenciales (contraseña) se consideran expiradas. */
+  /** Fecha a partir de la cual las credenciales se consideran expiradas. */
   @Column(name = "fecha_expiracion_credenciales", nullable = false)
   LocalDate credentialsExpirationDate;
 
@@ -69,31 +71,35 @@ public class UserEntity implements UserDetails {
   Boolean isEnabled;
 
   /**
-   * Rol del usuario. Se carga EAGER para que esté disponible al construir las autoridades de Spring
-   * Security sin necesidad de una sesión de Hibernate abierta.
+   * Rol del usuario.
+   *
+   * <p>Se carga EAGER para que esté disponible al construir las autoridades de Spring Security.
    */
   @ManyToOne(fetch = FetchType.EAGER, optional = false)
   @JoinColumn(name = "Rol_idRol", referencedColumnName = "idRol", nullable = false)
+  @ToString.Exclude
   RolEntity userRol;
 
   /**
-   * Devuelve las autoridades del usuario a partir de su rol, con el prefijo {@code ROLE_}.
+   * Devuelve las autoridades del usuario a partir de su rol, utilizando el prefijo {@code ROLE_}.
    *
-   * @return lista con una única autoridad, o vacía si el usuario no tiene rol.
+   * @return lista con una única autoridad, o vacía si no tiene rol.
    */
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
     if (this.userRol == null || this.userRol.getRolName() == null) {
       return Collections.emptyList();
     }
+
     String authorityName = "ROLE_" + this.userRol.getRolName().toUpperCase();
+
     return List.of(new SimpleGrantedAuthority(authorityName));
   }
 
   /**
    * Indica si la cuenta no ha expirado.
    *
-   * @return {@code true} si hoy es anterior a la fecha de expiración de la cuenta.
+   * @return true si no existe fecha de expiración o todavía no se ha alcanzado.
    */
   @Override
   public boolean isAccountNonExpired() {
@@ -103,7 +109,7 @@ public class UserEntity implements UserDetails {
   /**
    * Indica si la cuenta no está bloqueada.
    *
-   * @return {@code true} si la cuenta no está bloqueada.
+   * @return true si la cuenta no está bloqueada.
    */
   @Override
   public boolean isAccountNonLocked() {
@@ -113,7 +119,7 @@ public class UserEntity implements UserDetails {
   /**
    * Indica si las credenciales no han expirado.
    *
-   * @return {@code true} si hoy es anterior a la fecha de expiración de las credenciales.
+   * @return true si no existe fecha de expiración o todavía no se ha alcanzado.
    */
   @Override
   public boolean isCredentialsNonExpired() {
@@ -123,7 +129,7 @@ public class UserEntity implements UserDetails {
   /**
    * Indica si la cuenta está habilitada.
    *
-   * @return {@code true} si la cuenta está activa.
+   * @return true si la cuenta está activa.
    */
   @Override
   public boolean isEnabled() {

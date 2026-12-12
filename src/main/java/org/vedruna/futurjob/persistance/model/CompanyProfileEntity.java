@@ -26,19 +26,19 @@ public class CompanyProfileEntity {
   Integer companyProfileId;
 
   /** Nombre de la empresa. No puede repetirse. */
-  @Column(name = "Nombre", nullable = false, unique = true)
+  @Column(name = "Nombre", nullable = false, unique = true, length = 45)
   String name;
 
   /** Sector de actividad de la empresa. */
-  @Column(name = "sector", nullable = false)
+  @Column(name = "sector", nullable = false, length = 45)
   String sector;
 
   /** Sitio web de la empresa. No puede repetirse. */
-  @Column(name = "sitio_web", nullable = false, unique = true)
+  @Column(name = "sitio_web", nullable = false, unique = true, length = 45)
   String website;
 
   /** Ciudad donde se encuentra la empresa. */
-  @Column(name = "ciudad", nullable = false)
+  @Column(name = "ciudad", nullable = false, length = 45)
   String city;
 
   /** Descripción de la empresa. */
@@ -50,15 +50,19 @@ public class CompanyProfileEntity {
   String cif;
 
   /** Teléfono de contacto. No puede repetirse. */
-  @Column(name = "telefono", nullable = false, unique = true)
+  @Column(name = "telefono", nullable = false, unique = true, length = 45)
   String phone;
 
   /** Dirección postal de la empresa. */
-  @Column(name = "direccion", nullable = false)
+  @Column(name = "direccion", nullable = false, length = 45)
   String address;
 
   /** Usuario al que pertenece el perfil (relación 1:1). */
   @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "Usuario_idUsuario", referencedColumnName = "idUsuario", nullable = false)
+  @JoinColumn(
+      name = "Usuario_idUsuario",
+      referencedColumnName = "idUsuario",
+      nullable = false,
+      unique = true)
   UserEntity user;
 }

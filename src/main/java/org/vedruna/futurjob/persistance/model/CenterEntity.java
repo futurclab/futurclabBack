@@ -23,14 +23,14 @@ public class CenterEntity {
   Integer centerId;
 
   /** Nombre del centro. No puede repetirse. */
-  @Column(name = "nombre", nullable = false, unique = true)
+  @Column(name = "nombre", nullable = false, unique = true, length = 100)
   String name;
 
   /** Ciudad en la que se encuentra el centro. */
-  @Column(name = "ciudad", nullable = false)
+  @Column(name = "ciudad", nullable = false, length = 100)
   String city;
 
   /** Correo electrónico de contacto del centro. */
-  @Column(name = "email_contacto", nullable = false)
+  @Column(name = "email_contacto", nullable = false, length = 150)
   String contactEmail;
 }

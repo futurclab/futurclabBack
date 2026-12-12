@@ -8,8 +8,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.List;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 
 /**
@@ -17,7 +18,8 @@ import lombok.ToString;
  *
  * <p>Un rol puede estar asignado a muchos usuarios, pero cada usuario tiene un único rol.
  */
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "rol")
 public class RolEntity {
@@ -29,13 +31,15 @@ public class RolEntity {
   Integer rolId;
 
   /** Nombre del rol (por ejemplo ADMIN o USER). No puede repetirse. */
-  @Column(name = "Nombre", nullable = false, unique = true)
+  @Column(name = "Nombre", nullable = false, unique = true, length = 45)
   String rolName;
 
   /**
-   * Usuarios que tienen este rol. Se excluye de {@code toString}, {@code equals} y {@code hashCode}
-   * para evitar bucles infinitos con {@link UserEntity#getUserRol()}. No tiene cascada: borrar un
-   * rol nunca borra a sus usuarios.
+   * Usuarios que tienen este rol.
+   *
+   * <p>Se excluye de {@code toString}, {@code equals} y {@code hashCode} para evitar bucles
+   * infinitos con {@link UserEntity#getUserRol()}. No tiene cascada: borrar un rol nunca borra a
+   * sus usuarios.
    */
   @ToString.Exclude
   @EqualsAndHashCode.Exclude

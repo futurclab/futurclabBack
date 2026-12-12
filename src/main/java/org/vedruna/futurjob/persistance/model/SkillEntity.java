@@ -23,6 +23,6 @@ public class SkillEntity {
   Integer skillId;
 
   /** Nombre de la habilidad. No puede repetirse. */
-  @Column(name = "nombre", nullable = false, unique = true)
+  @Column(name = "nombre", nullable = false, unique = true, length = 100)
   String name;
 }

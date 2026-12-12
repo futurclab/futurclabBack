@@ -30,7 +30,7 @@ public class OfferEntity {
   Integer offerId;
 
   /** Título de la oferta. */
-  @Column(name = "titulo", nullable = false)
+  @Column(name = "titulo", nullable = false, length = 100)
   String title;
 
   /** Descripción general de la oferta. */
@@ -46,7 +46,7 @@ public class OfferEntity {
   String requirements;
 
   /** Ciudad donde se realizan las prácticas. */
-  @Column(name = "ciudad", nullable = false)
+  @Column(name = "ciudad", nullable = false, length = 45)
   String city;
 
   /** Indica si las prácticas son remuneradas. */
@@ -61,15 +61,15 @@ public class OfferEntity {
   @Column(name = "horario", nullable = false, length = 50)
   String schedule;
 
-  /** Estado de la oferta (por ejemplo activa o inactiva). */
-  @Column(name = "estado", nullable = false)
+  /** Estado de la oferta. */
+  @Column(name = "estado", nullable = false, length = 45)
   String status;
 
-  /** Estado de moderación de la oferta (por ejemplo pendiente, aprobada o rechazada). */
-  @Column(name = "estado_moredacion", nullable = false)
+  /** Estado de moderación de la oferta. */
+  @Column(name = "estado_moredacion", nullable = false, length = 45)
   String moderationStatus;
 
-  /** Salario o bolsa de ayuda. Es opcional (puede ser nulo si no hay remuneración). */
+  /** Salario o bolsa de ayuda. Es opcional. */
   @Column(name = "salario", precision = 8, scale = 2)
   BigDecimal salary;
 

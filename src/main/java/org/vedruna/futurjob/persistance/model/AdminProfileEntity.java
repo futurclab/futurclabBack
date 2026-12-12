@@ -26,15 +26,19 @@ public class AdminProfileEntity {
   Integer adminProfileId;
 
   /** Nombre del administrador. */
-  @Column(name = "nombre", nullable = false)
+  @Column(name = "nombre", nullable = false, length = 45)
   String name;
 
   /** Apellidos del administrador. */
-  @Column(name = "apellido", nullable = false)
+  @Column(name = "apellido", nullable = false, length = 45)
   String surname;
 
   /** Usuario al que pertenece el perfil (relación 1:1). */
   @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "Usuario_idUsuario", referencedColumnName = "idUsuario", nullable = false)
+  @JoinColumn(
+      name = "Usuario_idUsuario",
+      referencedColumnName = "idUsuario",
+      nullable = false,
+      unique = true)
   UserEntity user;
 }

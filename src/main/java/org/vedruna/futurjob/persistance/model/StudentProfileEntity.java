@@ -31,11 +31,11 @@ public class StudentProfileEntity {
   Integer studentProfileId;
 
   /** Nombre del estudiante. */
-  @Column(name = "nombre", nullable = false)
+  @Column(name = "nombre", nullable = false, length = 45)
   String name;
 
   /** Apellidos del estudiante. */
-  @Column(name = "apellido", nullable = false)
+  @Column(name = "apellido", nullable = false, length = 45)
   String surname;
 
   /** Ruta o nombre del archivo del currículum. */
@@ -43,7 +43,7 @@ public class StudentProfileEntity {
   String cvFile;
 
   /** Ciudad de residencia del estudiante. */
-  @Column(name = "ciudad", nullable = false)
+  @Column(name = "ciudad", nullable = false, length = 45)
   String city;
 
   /** Disponibilidad horaria del estudiante para realizar las prácticas. */
@@ -56,7 +56,11 @@ public class StudentProfileEntity {
 
   /** Usuario al que pertenece el perfil (relación 1:1). */
   @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "Usuario_idUsuario", referencedColumnName = "idUsuario", nullable = false)
+  @JoinColumn(
+      name = "Usuario_idUsuario",
+      referencedColumnName = "idUsuario",
+      nullable = false,
+      unique = true)
   UserEntity user;
 
   /** Ciclo formativo que estudia. */
