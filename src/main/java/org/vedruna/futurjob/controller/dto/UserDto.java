@@ -4,6 +4,15 @@ import java.time.LocalDate;
 import lombok.Data;
 
 @Data
+/**
+ * DTO que representa la información de un usuario que se devuelve
+ * desde la API.
+ *
+ * Incluye sus datos identificativos, fechas de creación y expiración,
+ * estado de bloqueo, estado de activación y nombre del rol.
+ *
+ * No expone la contraseña ni otros datos internos de autenticación.
+ */
 public class UserDto {
 
   Integer userId;

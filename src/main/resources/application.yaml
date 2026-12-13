@@ -1,72 +1,68 @@
+
 spring:
   application:
     name: futurjob
 
-  # Carga las variables secretas desde un archivo .env en la raíz del proyecto
-  # también funcionan y tienen prioridad sobre el .env.
+  # Carga las variables de entorno desde .env
   config:
     import: optional:file:.env[.properties]
 
   datasource:
-    # Cadena de conexion a la bbdd. Se toma de la variable DB_URL (o de .env); si no existe,
-    # se usa una base de datos local.
-    url: ${DB_URL:jdbc:mysql://localhost:3306/futurclab?useSSL=true&verifyServerCertificate=false&allowPublicKeyRetrieval=true}
+    # Conexión a Azure MySQL
+    url: ${DB_URL:jdbc:mysql://localhost:3306/futurclab?sslMode=REQUIRED&serverTimezone=UTC}
     username: ${DB_USERNAME:root}
-    # La contraseña NO tiene valor por defecto: hay que definir DB_PASSWORD.
     password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
-      # Data Definition Language, indica como Hibernate debe manejar el esquema de la base de datos al iniciar la app.
-      # Recomendado: Validate.
+      # Hibernate solo valida el esquema, no lo modifica
       ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
 
     properties:
       hibernate:
-        # Indica el dialecto de la base de datos optimizado para MySQL para consultas eficientes.
         dialect: org.hibernate.dialect.MySQLDialect
 
-    # Mostrar en la consola las consultas SQL (false no las muestra, true las muestra).
-    show-sql: true
+    show-sql: false
+    open-in-view: false
 
 springdoc:
-  # Asegura que el JSON de la especificación esté bien ordenado.
   writer-with-order-by-keys: true
 
 management:
   endpoints:
     web:
       exposure:
-        # Solo se exponen los endpoints de observabilidad necesarios (antes estaba "*").
         include: health,info,metrics
+
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
-  endpoint:
-    health:
-      show:
-        details: always
+
   metrics:
     distribution:
       percentiles-histogram:
         http.server:
           requests: true
+
   tracing:
     sampling:
       probability: 1.0
+
   prometheus:
     metrics:
       export:
         enabled: true
 
 auth:
-  # Claves de firma de los JWT: Base64 de al menos 32 bytes. Sin valor por defecto: hay que definir
-  # JWT_ACCESS_SECRET y JWT_REFRESH_SECRET (se generan con: openssl rand -base64 32).
   access-token-secret-key: ${JWT_ACCESS_SECRET}
-  # Duración del access token en milisegundos (por defecto, 1 hora).
   access-token-expiration: ${JWT_ACCESS_EXPIRATION:3600000}
   refresh-token-secret-key: ${JWT_REFRESH_SECRET}
-  # Duración del refresh token en milisegundos (por defecto, 7 días).
   refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:604800000}

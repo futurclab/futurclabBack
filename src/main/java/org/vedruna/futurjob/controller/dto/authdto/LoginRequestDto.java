@@ -10,9 +10,17 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+/**
+ * DTO que contiene los datos necesarios para iniciar sesión.
+ *
+ * Incluye el nombre de usuario y la contraseña proporcionados
+ * por el usuario.
+ */
 public class LoginRequestDto {
 
-  @NotBlank String username;
+  @NotBlank
+  String username;
 
-  @NotBlank String password;
+  @NotBlank
+  String password;
 }
