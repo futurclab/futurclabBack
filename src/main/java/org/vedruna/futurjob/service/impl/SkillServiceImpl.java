@@ -27,6 +27,13 @@ public class SkillServiceImpl implements SkillService {
   /** Repositorio de habilidades. */
   private final SkillRepository skillRepository;
 
+  /**
+   * Devuelve todas las habilidades.
+   *
+   * <p>El resultado se guarda en la caché «skills»; las operaciones de escritura la invalidan.
+   *
+   * @return lista con todas las habilidades
+   */
   @Override
   @Cacheable(cacheNames = "skills")
   public List<SkillEntity> getAllSkills() {
@@ -34,6 +41,15 @@ public class SkillServiceImpl implements SkillService {
     return skillRepository.findAll();
   }
 
+  /**
+   * Busca una habilidad por su identificador.
+   *
+   * <p>Si ya se consultó, el resultado se sirve desde la caché «skills».
+   *
+   * @param id identificador de la habilidad
+   * @return la habilidad encontrada
+   * @throws ResourceNotFoundException si no existe una habilidad con ese id
+   */
   @Override
   @Cacheable(cacheNames = "skills", key = "#id")
   public SkillEntity getSkillById(Integer id) {
@@ -43,6 +59,18 @@ public class SkillServiceImpl implements SkillService {
         .orElseThrow(() -> new ResourceNotFoundException("Habilidad", id));
   }
 
+  /**
+   * Crea una habilidad nueva.
+   *
+   * <p>Lógica: rechaza la operación si ya existe otra habilidad con el mismo nombre; y guarda el
+   * registro.
+   *
+   * <p>Invalida la caché «skills».
+   *
+   * @param skill datos de la habilidad (los campos a guardar)
+   * @return la habilidad guardada
+   * @throws DuplicateResourceException si ya existe otra habilidad con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "skills", allEntries = true)
   public SkillEntity createSkill(SkillEntity skill) {
@@ -53,6 +81,20 @@ public class SkillServiceImpl implements SkillService {
     return skillRepository.save(skill);
   }
 
+  /**
+   * Edita la habilidad completo.
+   *
+   * <p>Lógica: busca la habilidad existente; rechaza la operación si ya existe otra habilidad con
+   * el mismo nombre; copia los campos recibidos sobre el registro existente; y guarda los cambios.
+   *
+   * <p>Invalida la caché «skills».
+   *
+   * @param id identificador de la habilidad
+   * @param skill datos de la habilidad (los campos a guardar)
+   * @return la habilidad actualizada
+   * @throws ResourceNotFoundException si no existe una habilidad con ese id
+   * @throws DuplicateResourceException si ya existe otra habilidad con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "skills", allEntries = true)
   public SkillEntity updateSkill(Integer id, SkillEntity skill) {
@@ -65,6 +107,14 @@ public class SkillServiceImpl implements SkillService {
     return skillRepository.save(existing);
   }
 
+  /**
+   * Borra la habilidad con el id indicado.
+   *
+   * <p>Invalida la caché «skills».
+   *
+   * @param id identificador de la habilidad
+   * @throws ResourceNotFoundException si no existe una habilidad con ese id
+   */
   @Override
   @CacheEvict(cacheNames = "skills", allEntries = true)
   public void deleteSkill(Integer id) {

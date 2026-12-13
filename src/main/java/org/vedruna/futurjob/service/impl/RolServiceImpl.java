@@ -27,6 +27,13 @@ public class RolServiceImpl implements RolService {
   /** Repositorio de roles. */
   private final RolRepository rolRepository;
 
+  /**
+   * Devuelve todos los roles.
+   *
+   * <p>El resultado se guarda en la caché «roles»; las operaciones de escritura la invalidan.
+   *
+   * @return lista con todos los roles
+   */
   @Override
   @Cacheable(cacheNames = "roles")
   public List<RolEntity> getAllRoles() {
@@ -34,6 +41,15 @@ public class RolServiceImpl implements RolService {
     return rolRepository.findAll();
   }
 
+  /**
+   * Busca un rol por su identificador.
+   *
+   * <p>Si ya se consultó, el resultado se sirve desde la caché «roles».
+   *
+   * @param id identificador del rol
+   * @return el rol encontrado
+   * @throws ResourceNotFoundException si no existe un rol con ese id
+   */
   @Override
   @Cacheable(cacheNames = "roles", key = "#id")
   public RolEntity getRolById(Integer id) {
@@ -41,6 +57,18 @@ public class RolServiceImpl implements RolService {
     return rolRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rol", id));
   }
 
+  /**
+   * Crea un rol nuevo.
+   *
+   * <p>Lógica: rechaza la operación si ya existe otro rol con el mismo nombre; y guarda el
+   * registro.
+   *
+   * <p>Invalida la caché «roles».
+   *
+   * @param rol datos del rol (los campos a guardar)
+   * @return el rol guardado
+   * @throws DuplicateResourceException si ya existe otro rol con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "roles", allEntries = true)
   public RolEntity createRol(RolEntity rol) {
@@ -51,6 +79,20 @@ public class RolServiceImpl implements RolService {
     return rolRepository.save(rol);
   }
 
+  /**
+   * Edita el rol completo.
+   *
+   * <p>Lógica: busca el rol existente; rechaza la operación si ya existe otro rol con el mismo
+   * nombre; copia los campos recibidos sobre el registro existente; y guarda los cambios.
+   *
+   * <p>Invalida la caché «roles».
+   *
+   * @param id identificador del rol
+   * @param rol datos del rol (los campos a guardar)
+   * @return el rol actualizado
+   * @throws ResourceNotFoundException si no existe un rol con ese id
+   * @throws DuplicateResourceException si ya existe otro rol con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "roles", allEntries = true)
   public RolEntity updateRol(Integer id, RolEntity rol) {
@@ -63,6 +105,14 @@ public class RolServiceImpl implements RolService {
     return rolRepository.save(existing);
   }
 
+  /**
+   * Borra el rol con el id indicado.
+   *
+   * <p>Invalida la caché «roles».
+   *
+   * @param id identificador del rol
+   * @throws ResourceNotFoundException si no existe un rol con ese id
+   */
   @Override
   @CacheEvict(cacheNames = "roles", allEntries = true)
   public void deleteRol(Integer id) {

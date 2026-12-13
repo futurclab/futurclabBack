@@ -31,12 +31,24 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
   /** Repositorio de usuarios, para comprobar que el usuario del perfil existe. */
   private final UserRepository userRepository;
 
+  /**
+   * Devuelve todos los perfiles de empresa.
+   *
+   * @return lista con todos los perfiles de empresa
+   */
   @Override
   public List<CompanyProfileEntity> getAllCompanyProfiles() {
     log.info("Listando todos los perfiles de empresa");
     return companyProfileRepository.findAll();
   }
 
+  /**
+   * Busca un perfil de empresa por su identificador.
+   *
+   * @param id identificador del perfil de empresa
+   * @return el perfil de empresa encontrado
+   * @throws ResourceNotFoundException si no existe un perfil de empresa con ese id
+   */
   @Override
   public CompanyProfileEntity getCompanyProfileById(Integer id) {
     log.info("Buscando el perfil de empresa con id {}", id);
@@ -45,6 +57,19 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
         .orElseThrow(() -> new ResourceNotFoundException("Perfil de empresa", id));
   }
 
+  /**
+   * Crea un perfil de empresa nuevo.
+   *
+   * <p>Lógica: rechaza la operación si el nombre, el CIF, el sitio web, el teléfono o el usuario ya
+   * los usa otro perfil de empresa; busca el usuario por id y lo asigna; y guarda el registro.
+   *
+   * @param profile datos del perfil de empresa (los campos a guardar)
+   * @param userId id del usuario propietario
+   * @return el perfil de empresa guardado
+   * @throws DuplicateResourceException si el nombre, el CIF, el sitio web, el teléfono o el usuario
+   *     ya los usa otro perfil de empresa
+   * @throws ResourceNotFoundException si no existe el usuario
+   */
   @Override
   public CompanyProfileEntity createCompanyProfile(CompanyProfileEntity profile, Integer userId) {
     log.info("Creando el perfil de empresa '{}'", profile.getName());
@@ -53,6 +78,23 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
     return companyProfileRepository.save(profile);
   }
 
+  /**
+   * Edita el perfil de empresa completo.
+   *
+   * <p>Lógica: busca el perfil de empresa existente; rechaza la operación si el nombre, el CIF, el
+   * sitio web, el teléfono o el usuario ya los usa otro perfil de empresa; copia los campos
+   * recibidos sobre el registro existente; vuelve a asignar el usuario por id; y guarda los
+   * cambios.
+   *
+   * @param id identificador del perfil de empresa
+   * @param profile datos del perfil de empresa (los campos a guardar)
+   * @param userId id del usuario propietario
+   * @return el perfil de empresa actualizado
+   * @throws ResourceNotFoundException si no existe un perfil de empresa con ese id o no existe el
+   *     usuario
+   * @throws DuplicateResourceException si el nombre, el CIF, el sitio web, el teléfono o el usuario
+   *     ya los usa otro perfil de empresa
+   */
   @Override
   public CompanyProfileEntity updateCompanyProfile(
       Integer id, CompanyProfileEntity profile, Integer userId) {
@@ -71,6 +113,12 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
     return companyProfileRepository.save(existing);
   }
 
+  /**
+   * Borra el perfil de empresa con el id indicado.
+   *
+   * @param id identificador del perfil de empresa
+   * @throws ResourceNotFoundException si no existe un perfil de empresa con ese id
+   */
   @Override
   public void deleteCompanyProfile(Integer id) {
     log.info("Borrando el perfil de empresa con id {}", id);

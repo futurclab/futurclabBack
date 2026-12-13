@@ -14,6 +14,7 @@ import lombok.Data;
     description =
         "DTO sencillo utilizado para transportar mensajes de respuesta desde los endpoints de prueba del controlador principal.")
 public class MainDto {
+  /** Mensaje de respuesta del endpoint de prueba. */
   @Schema(
       description = "Mensaje de respuesta del endpoint de prueba.",
       example = "Hola, endpoint público")

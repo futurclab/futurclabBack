@@ -32,6 +32,13 @@ public class CycleServiceImpl implements CycleService {
   /** Repositorio de ramas, para comprobar que la rama del ciclo existe. */
   private final BranchRepository branchRepository;
 
+  /**
+   * Devuelve todos los ciclos.
+   *
+   * <p>El resultado se guarda en la caché «cycles»; las operaciones de escritura la invalidan.
+   *
+   * @return lista con todos los ciclos
+   */
   @Override
   @Cacheable(cacheNames = "cycles")
   public List<CycleEntity> getAllCycles() {
@@ -39,6 +46,15 @@ public class CycleServiceImpl implements CycleService {
     return cycleRepository.findAll();
   }
 
+  /**
+   * Busca un ciclo por su identificador.
+   *
+   * <p>Si ya se consultó, el resultado se sirve desde la caché «cycles».
+   *
+   * @param id identificador del ciclo
+   * @return el ciclo encontrado
+   * @throws ResourceNotFoundException si no existe un ciclo con ese id
+   */
   @Override
   @Cacheable(cacheNames = "cycles", key = "#id")
   public CycleEntity getCycleById(Integer id) {
@@ -48,6 +64,20 @@ public class CycleServiceImpl implements CycleService {
         .orElseThrow(() -> new ResourceNotFoundException("Ciclo", id));
   }
 
+  /**
+   * Crea un ciclo nuevo.
+   *
+   * <p>Lógica: rechaza la operación si ya existe otro ciclo con el mismo nombre; busca la rama por
+   * id y la asigna; y guarda el registro.
+   *
+   * <p>Invalida la caché «cycles».
+   *
+   * @param cycle datos del ciclo (los campos a guardar)
+   * @param branchId id de la rama a la que pertenece
+   * @return el ciclo guardado
+   * @throws DuplicateResourceException si ya existe otro ciclo con el mismo nombre
+   * @throws ResourceNotFoundException si no existe la rama
+   */
   @Override
   @CacheEvict(cacheNames = "cycles", allEntries = true)
   public CycleEntity createCycle(CycleEntity cycle, Integer branchId) {
@@ -59,6 +89,22 @@ public class CycleServiceImpl implements CycleService {
     return cycleRepository.save(cycle);
   }
 
+  /**
+   * Edita el ciclo completo.
+   *
+   * <p>Lógica: busca el ciclo existente; rechaza la operación si ya existe otro ciclo con el mismo
+   * nombre; copia los campos recibidos sobre el registro existente; vuelve a asignar la rama por
+   * id; y guarda los cambios.
+   *
+   * <p>Invalida la caché «cycles».
+   *
+   * @param id identificador del ciclo
+   * @param cycle datos del ciclo (los campos a guardar)
+   * @param branchId id de la rama a la que pertenece
+   * @return el ciclo actualizado
+   * @throws ResourceNotFoundException si no existe un ciclo con ese id o no existe la rama
+   * @throws DuplicateResourceException si ya existe otro ciclo con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "cycles", allEntries = true)
   public CycleEntity updateCycle(Integer id, CycleEntity cycle, Integer branchId) {
@@ -72,6 +118,14 @@ public class CycleServiceImpl implements CycleService {
     return cycleRepository.save(existing);
   }
 
+  /**
+   * Borra el ciclo con el id indicado.
+   *
+   * <p>Invalida la caché «cycles».
+   *
+   * @param id identificador del ciclo
+   * @throws ResourceNotFoundException si no existe un ciclo con ese id
+   */
   @Override
   @CacheEvict(cacheNames = "cycles", allEntries = true)
   public void deleteCycle(Integer id) {

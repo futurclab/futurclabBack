@@ -28,16 +28,40 @@ public class UserControllerImpl implements UserController {
   /** Converter entre entidad y DTO. */
   private final UserConverter userConverter;
 
+  /**
+   * Devuelve todos los usuarios.
+   *
+   * <p>Obtiene los datos del servicio, los convierte a DTO y responde 200.
+   *
+   * @return respuesta HTTP 200 con la lista de DTOs
+   */
   @Override
   public ResponseEntity<List<UserDto>> getAll() {
     return ResponseEntity.ok(userConverter.toDtoList(userService.getAllUsers()));
   }
 
+  /**
+   * Devuelve un usuario por su id.
+   *
+   * <p>Si no existe, el servicio lanza una excepción que el manejador convierte en 404.
+   *
+   * @param id identificador del usuario
+   * @return respuesta HTTP 200 con el DTO del usuario
+   */
   @Override
   public ResponseEntity<UserDto> getById(Integer id) {
     return ResponseEntity.ok(userConverter.toDto(userService.getUserById(id)));
   }
 
+  /**
+   * Crea un usuario nuevo.
+   *
+   * <p>Convierte el DTO en entidad, delega en el servicio (que resuelve las relaciones por id) y
+   * responde 201.
+   *
+   * @param dto datos del usuario recibidos en el cuerpo de la petición, ya validados
+   * @return respuesta HTTP 201 con el DTO del usuario creado
+   */
   @Override
   public ResponseEntity<UserDto> create(UserCreateDto dto) {
     UserDto created =
@@ -46,6 +70,16 @@ public class UserControllerImpl implements UserController {
     return ResponseEntity.status(HttpStatus.CREATED).body(created);
   }
 
+  /**
+   * Edita el usuario completo.
+   *
+   * <p>Delega en el servicio, que sustituye todos los campos del registro existente, y responde
+   * 200.
+   *
+   * @param id identificador del usuario
+   * @param dto datos del usuario recibidos en el cuerpo de la petición, ya validados
+   * @return respuesta HTTP 200 con el DTO del usuario actualizado
+   */
   @Override
   public ResponseEntity<UserDto> update(Integer id, UserUpdateDto dto) {
     return ResponseEntity.ok(
@@ -53,6 +87,14 @@ public class UserControllerImpl implements UserController {
             userService.updateUser(id, userConverter.updateToEntity(dto), dto.getRolId())));
   }
 
+  /**
+   * Borra el usuario con el id indicado.
+   *
+   * <p>Delega en el servicio y responde 204 sin cuerpo.
+   *
+   * @param id identificador del usuario
+   * @return respuesta HTTP 204 sin contenido
+   */
   @Override
   public ResponseEntity<Void> delete(Integer id) {
     userService.deleteUser(id);

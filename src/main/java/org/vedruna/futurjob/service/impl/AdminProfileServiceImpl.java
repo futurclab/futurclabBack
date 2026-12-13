@@ -29,12 +29,24 @@ public class AdminProfileServiceImpl implements AdminProfileService {
   /** Repositorio para comprobar que existe el usuario al que pertenece el perfil. */
   private final UserRepository userRepository;
 
+  /**
+   * Devuelve todos los perfiles de administrador.
+   *
+   * @return lista con todos los perfiles de administrador
+   */
   @Override
   public List<AdminProfileEntity> getAllAdminProfiles() {
     log.info("Listando todos los registros de perfiles de administrador");
     return adminProfileRepository.findAll();
   }
 
+  /**
+   * Busca un perfil de administrador por su identificador.
+   *
+   * @param id identificador del perfil de administrador
+   * @return el perfil de administrador encontrado
+   * @throws ResourceNotFoundException si no existe un perfil de administrador con ese id
+   */
   @Override
   public AdminProfileEntity getAdminProfileById(Integer id) {
     log.info("Buscando un perfil de administrador con id {}", id);
@@ -43,6 +55,18 @@ public class AdminProfileServiceImpl implements AdminProfileService {
         .orElseThrow(() -> new ResourceNotFoundException("Perfil de administrador", id));
   }
 
+  /**
+   * Crea un perfil de administrador nuevo.
+   *
+   * <p>Lógica: rechaza la operación si el usuario ya tiene otro perfil de administrador; busca el
+   * usuario por id y lo asigna; y guarda el registro.
+   *
+   * @param adminProfile datos del perfil de administrador (los campos a guardar)
+   * @param userId id del usuario propietario
+   * @return el perfil de administrador guardado
+   * @throws DuplicateResourceException si el usuario ya tiene otro perfil de administrador
+   * @throws ResourceNotFoundException si no existe el usuario
+   */
   @Override
   public AdminProfileEntity createAdminProfile(AdminProfileEntity adminProfile, Integer userId) {
     log.info("Creando un perfil de administrador");
@@ -51,6 +75,21 @@ public class AdminProfileServiceImpl implements AdminProfileService {
     return adminProfileRepository.save(adminProfile);
   }
 
+  /**
+   * Edita el perfil de administrador completo.
+   *
+   * <p>Lógica: busca el perfil de administrador existente; rechaza la operación si el usuario ya
+   * tiene otro perfil de administrador; copia los campos recibidos sobre el registro existente;
+   * vuelve a asignar el usuario por id; y guarda los cambios.
+   *
+   * @param id identificador del perfil de administrador
+   * @param adminProfile datos del perfil de administrador (los campos a guardar)
+   * @param userId id del usuario propietario
+   * @return el perfil de administrador actualizado
+   * @throws ResourceNotFoundException si no existe un perfil de administrador con ese id o no
+   *     existe el usuario
+   * @throws DuplicateResourceException si el usuario ya tiene otro perfil de administrador
+   */
   @Override
   public AdminProfileEntity updateAdminProfile(
       Integer id, AdminProfileEntity adminProfile, Integer userId) {
@@ -63,6 +102,12 @@ public class AdminProfileServiceImpl implements AdminProfileService {
     return adminProfileRepository.save(existing);
   }
 
+  /**
+   * Borra el perfil de administrador con el id indicado.
+   *
+   * @param id identificador del perfil de administrador
+   * @throws ResourceNotFoundException si no existe un perfil de administrador con ese id
+   */
   @Override
   public void deleteAdminProfile(Integer id) {
     log.info("Borrando un perfil de administrador con id {}", id);

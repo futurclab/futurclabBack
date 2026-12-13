@@ -32,12 +32,24 @@ public class OfferServiceImpl implements OfferService {
   /** Repositorio para comprobar que existe la empresa que publica la oferta. */
   private final CompanyProfileRepository companyProfileRepository;
 
+  /**
+   * Devuelve todas las ofertas.
+   *
+   * @return lista con todas las ofertas
+   */
   @Override
   public List<OfferEntity> getAllOffers() {
     log.info("Listando todos los registros de ofertas");
     return offerRepository.findAll();
   }
 
+  /**
+   * Busca una oferta por su identificador.
+   *
+   * @param id identificador de la oferta
+   * @return la oferta encontrada
+   * @throws ResourceNotFoundException si no existe una oferta con ese id
+   */
   @Override
   public OfferEntity getOfferById(Integer id) {
     log.info("Buscando una oferta con id {}", id);
@@ -46,6 +58,17 @@ public class OfferServiceImpl implements OfferService {
         .orElseThrow(() -> new ResourceNotFoundException("Oferta", id));
   }
 
+  /**
+   * Crea una oferta nueva.
+   *
+   * <p>Lógica: busca por id la rama y la empresa y los asigna; y guarda el registro.
+   *
+   * @param offer datos de la oferta (los campos a guardar)
+   * @param branchId id de la rama a la que pertenece
+   * @param companyId id de la empresa que publica la oferta
+   * @return la oferta guardada
+   * @throws ResourceNotFoundException si no existe la rama o la empresa
+   */
   @Override
   public OfferEntity createOffer(OfferEntity offer, Integer branchId, Integer companyId) {
     log.info("Creando una oferta");
@@ -53,6 +76,20 @@ public class OfferServiceImpl implements OfferService {
     return offerRepository.save(offer);
   }
 
+  /**
+   * Edita la oferta completo.
+   *
+   * <p>Lógica: busca la oferta existente; copia los campos recibidos sobre el registro existente;
+   * vuelve a asignar por id la rama y la empresa; y guarda los cambios.
+   *
+   * @param id identificador de la oferta
+   * @param offer datos de la oferta (los campos a guardar)
+   * @param branchId id de la rama a la que pertenece
+   * @param companyId id de la empresa que publica la oferta
+   * @return la oferta actualizada
+   * @throws ResourceNotFoundException si no existe una oferta con ese id o no existe la rama o la
+   *     empresa
+   */
   @Override
   public OfferEntity updateOffer(
       Integer id, OfferEntity offer, Integer branchId, Integer companyId) {
@@ -73,6 +110,12 @@ public class OfferServiceImpl implements OfferService {
     return offerRepository.save(existing);
   }
 
+  /**
+   * Borra la oferta con el id indicado.
+   *
+   * @param id identificador de la oferta
+   * @throws ResourceNotFoundException si no existe una oferta con ese id
+   */
   @Override
   public void deleteOffer(Integer id) {
     log.info("Borrando una oferta con id {}", id);

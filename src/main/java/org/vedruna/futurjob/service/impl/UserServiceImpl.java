@@ -36,12 +36,24 @@ public class UserServiceImpl implements UserService {
   /** Codificador de contraseñas (BCrypt). */
   private final PasswordEncoder passwordEncoder;
 
+  /**
+   * Devuelve todos los usuarios.
+   *
+   * @return lista con todos los usuarios
+   */
   @Override
   public List<UserEntity> getAllUsers() {
     log.info("Listando todos los usuarios");
     return userRepository.findAll();
   }
 
+  /**
+   * Busca un usuario por su identificador.
+   *
+   * @param id identificador del usuario
+   * @return el usuario encontrado
+   * @throws ResourceNotFoundException si no existe un usuario con ese id
+   */
   @Override
   public UserEntity getUserById(Integer id) {
     log.info("Buscando el usuario con id {}", id);
@@ -50,6 +62,20 @@ public class UserServiceImpl implements UserService {
         .orElseThrow(() -> new ResourceNotFoundException("Usuario", id));
   }
 
+  /**
+   * Crea un usuario nuevo.
+   *
+   * <p>Lógica: rechaza la operación si el username o el email ya están en uso; busca el rol por id
+   * y lo asigna; cifra la contraseña con BCrypt; asigna las fechas de creación y de expiración
+   * (cuenta: 2 años, credenciales: 1 año) y deja la cuenta activa y sin bloquear; y guarda el
+   * registro.
+   *
+   * @param user datos del usuario (los campos a guardar)
+   * @param rolId id del rol del usuario
+   * @return el usuario guardado
+   * @throws DuplicateResourceException si el nombre de usuario o el email ya los usa otro usuario
+   * @throws ResourceNotFoundException si no existe el rol
+   */
   @Override
   public UserEntity createUser(UserEntity user, Integer rolId) {
     log.info("Creando el usuario '{}'", user.getUsername());
@@ -72,6 +98,21 @@ public class UserServiceImpl implements UserService {
     return userRepository.save(user);
   }
 
+  /**
+   * Edita el usuario completo.
+   *
+   * <p>Lógica: busca el usuario existente; rechaza la operación si el nombre de usuario o el email
+   * ya los usa otro usuario; copia los campos recibidos sobre el registro existente; vuelve a
+   * asignar el rol por id; solo cambia la contraseña si se envía una nueva (la cifra con BCrypt); y
+   * guarda los cambios.
+   *
+   * @param id identificador del usuario
+   * @param user datos del usuario (los campos a guardar)
+   * @param rolId id del rol del usuario
+   * @return el usuario actualizado
+   * @throws ResourceNotFoundException si no existe un usuario con ese id o no existe el rol
+   * @throws DuplicateResourceException si el nombre de usuario o el email ya los usa otro usuario
+   */
   @Override
   public UserEntity updateUser(Integer id, UserEntity user, Integer rolId) {
     log.info("Editando el usuario con id {}", id);
@@ -94,6 +135,12 @@ public class UserServiceImpl implements UserService {
     return userRepository.save(existing);
   }
 
+  /**
+   * Borra el usuario con el id indicado.
+   *
+   * @param id identificador del usuario
+   * @throws ResourceNotFoundException si no existe un usuario con ese id
+   */
   @Override
   public void deleteUser(Integer id) {
     log.info("Borrando el usuario con id {}", id);

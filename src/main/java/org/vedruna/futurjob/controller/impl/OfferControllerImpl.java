@@ -37,16 +37,40 @@ public class OfferControllerImpl implements OfferController {
   /** Converter entre solicitudes y sus DTOs. */
   private final ApplicationConverter applicationConverter;
 
+  /**
+   * Devuelve todas las ofertas.
+   *
+   * <p>Obtiene los datos del servicio, los convierte a DTO y responde 200.
+   *
+   * @return respuesta HTTP 200 con la lista de DTOs
+   */
   @Override
   public ResponseEntity<List<OfferDto>> getAll() {
     return ResponseEntity.ok(offerConverter.toDtoList(offerService.getAllOffers()));
   }
 
+  /**
+   * Devuelve una oferta por su id.
+   *
+   * <p>Si no existe, el servicio lanza una excepción que el manejador convierte en 404.
+   *
+   * @param id identificador de la oferta
+   * @return respuesta HTTP 200 con el DTO de la oferta
+   */
   @Override
   public ResponseEntity<OfferDto> getById(Integer id) {
     return ResponseEntity.ok(offerConverter.toDto(offerService.getOfferById(id)));
   }
 
+  /**
+   * Crea una oferta nueva.
+   *
+   * <p>Convierte el DTO en entidad, delega en el servicio (que resuelve las relaciones por id) y
+   * responde 201.
+   *
+   * @param dto datos de la oferta recibidos en el cuerpo de la petición, ya validados
+   * @return respuesta HTTP 201 con el DTO de la oferta creada
+   */
   @Override
   public ResponseEntity<OfferDto> create(OfferDto dto) {
     OfferDto created =
@@ -56,6 +80,16 @@ public class OfferControllerImpl implements OfferController {
     return ResponseEntity.status(HttpStatus.CREATED).body(created);
   }
 
+  /**
+   * Edita la oferta completo.
+   *
+   * <p>Delega en el servicio, que sustituye todos los campos del registro existente, y responde
+   * 200.
+   *
+   * @param id identificador de la oferta
+   * @param dto datos de la oferta recibidos en el cuerpo de la petición, ya validados
+   * @return respuesta HTTP 200 con el DTO de la oferta actualizada
+   */
   @Override
   public ResponseEntity<OfferDto> update(Integer id, OfferDto dto) {
     return ResponseEntity.ok(
@@ -64,6 +98,14 @@ public class OfferControllerImpl implements OfferController {
                 id, offerConverter.toEntity(dto), dto.getBranchId(), dto.getCompanyId())));
   }
 
+  /**
+   * Borra la oferta con el id indicado.
+   *
+   * <p>Delega en el servicio y responde 204 sin cuerpo.
+   *
+   * @param id identificador de la oferta
+   * @return respuesta HTTP 204 sin contenido
+   */
   @Override
   public ResponseEntity<Void> delete(Integer id) {
     offerService.deleteOffer(id);

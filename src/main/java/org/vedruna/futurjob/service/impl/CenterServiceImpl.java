@@ -27,6 +27,13 @@ public class CenterServiceImpl implements CenterService {
   /** Repositorio de centros. */
   private final CenterRepository centerRepository;
 
+  /**
+   * Devuelve todos los centros.
+   *
+   * <p>El resultado se guarda en la caché «centers»; las operaciones de escritura la invalidan.
+   *
+   * @return lista con todos los centros
+   */
   @Override
   @Cacheable(cacheNames = "centers")
   public List<CenterEntity> getAllCenters() {
@@ -34,6 +41,15 @@ public class CenterServiceImpl implements CenterService {
     return centerRepository.findAll();
   }
 
+  /**
+   * Busca un centro por su identificador.
+   *
+   * <p>Si ya se consultó, el resultado se sirve desde la caché «centers».
+   *
+   * @param id identificador del centro
+   * @return el centro encontrado
+   * @throws ResourceNotFoundException si no existe un centro con ese id
+   */
   @Override
   @Cacheable(cacheNames = "centers", key = "#id")
   public CenterEntity getCenterById(Integer id) {
@@ -43,6 +59,18 @@ public class CenterServiceImpl implements CenterService {
         .orElseThrow(() -> new ResourceNotFoundException("Centro", id));
   }
 
+  /**
+   * Crea un centro nuevo.
+   *
+   * <p>Lógica: rechaza la operación si ya existe otro centro con el mismo nombre; y guarda el
+   * registro.
+   *
+   * <p>Invalida la caché «centers».
+   *
+   * @param center datos del centro (los campos a guardar)
+   * @return el centro guardado
+   * @throws DuplicateResourceException si ya existe otro centro con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "centers", allEntries = true)
   public CenterEntity createCenter(CenterEntity center) {
@@ -53,6 +81,20 @@ public class CenterServiceImpl implements CenterService {
     return centerRepository.save(center);
   }
 
+  /**
+   * Edita el centro completo.
+   *
+   * <p>Lógica: busca el centro existente; rechaza la operación si ya existe otro centro con el
+   * mismo nombre; copia los campos recibidos sobre el registro existente; y guarda los cambios.
+   *
+   * <p>Invalida la caché «centers».
+   *
+   * @param id identificador del centro
+   * @param center datos del centro (los campos a guardar)
+   * @return el centro actualizado
+   * @throws ResourceNotFoundException si no existe un centro con ese id
+   * @throws DuplicateResourceException si ya existe otro centro con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "centers", allEntries = true)
   public CenterEntity updateCenter(Integer id, CenterEntity center) {
@@ -67,6 +109,14 @@ public class CenterServiceImpl implements CenterService {
     return centerRepository.save(existing);
   }
 
+  /**
+   * Borra el centro con el id indicado.
+   *
+   * <p>Invalida la caché «centers».
+   *
+   * @param id identificador del centro
+   * @throws ResourceNotFoundException si no existe un centro con ese id
+   */
   @Override
   @CacheEvict(cacheNames = "centers", allEntries = true)
   public void deleteCenter(Integer id) {

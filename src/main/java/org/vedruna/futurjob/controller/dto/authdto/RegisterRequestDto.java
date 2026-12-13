@@ -20,10 +20,12 @@ import lombok.NoArgsConstructor;
 @Schema(description = "DTO que contiene los datos necesarios para registrar un nuevo usuario.")
 public class RegisterRequestDto {
 
+  /** Nombre de usuario deseado (único). */
   @Schema(description = "Nombre de usuario deseado (único).", example = "maria_lopez")
   @NotBlank
   String username;
 
+  /** Contraseña en claro. Se guarda cifrada con BCrypt y nunca se devuelve. */
   @Schema(
       description = "Contraseña en claro. Se guarda cifrada con BCrypt y nunca se devuelve.",
       accessMode = Schema.AccessMode.WRITE_ONLY,
@@ -31,6 +33,7 @@ public class RegisterRequestDto {
   @NotBlank
   String password;
 
+  /** Email del usuario (único y con formato válido). */
   @Schema(
       description = "Email del usuario (único y con formato válido).",
       example = "maria@example.com")

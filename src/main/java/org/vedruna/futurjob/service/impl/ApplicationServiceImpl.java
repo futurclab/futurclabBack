@@ -58,12 +58,24 @@ public class ApplicationServiceImpl implements ApplicationService {
   /** Repositorio para comprobar que existe el estudiante que se postula. */
   private final StudentProfileRepository studentProfileRepository;
 
+  /**
+   * Devuelve todas las solicitudes.
+   *
+   * @return lista con todas las solicitudes
+   */
   @Override
   public List<ApplicationEntity> getAllApplications() {
     log.info("Listando todos los registros de solicitudes");
     return applicationRepository.findAll();
   }
 
+  /**
+   * Busca una solicitud por su identificador.
+   *
+   * @param id identificador de la solicitud
+   * @return la solicitud encontrada
+   * @throws ResourceNotFoundException si no existe una solicitud con ese id
+   */
   @Override
   public ApplicationEntity getApplicationById(Integer id) {
     log.info("Buscando una solicitud con id {}", id);
@@ -72,6 +84,20 @@ public class ApplicationServiceImpl implements ApplicationService {
         .orElseThrow(() -> new ResourceNotFoundException("Solicitud", id));
   }
 
+  /**
+   * Crea una solicitud nueva.
+   *
+   * <p>Lógica: rechaza la operación si el estudiante ya había solicitado esa oferta en otra
+   * solicitud; busca por id la oferta y el estudiante y los asigna; y guarda el registro.
+   *
+   * @param application datos de la solicitud (los campos a guardar)
+   * @param offerId id de la oferta
+   * @param studentId id del perfil de estudiante
+   * @return la solicitud guardada
+   * @throws DuplicateResourceException si el estudiante ya había solicitado esa oferta en otra
+   *     solicitud
+   * @throws ResourceNotFoundException si no existe la oferta o el estudiante
+   */
   @Override
   public ApplicationEntity createApplication(
       ApplicationEntity application, Integer offerId, Integer studentId) {
@@ -81,6 +107,23 @@ public class ApplicationServiceImpl implements ApplicationService {
     return applicationRepository.save(application);
   }
 
+  /**
+   * Edita la solicitud completo.
+   *
+   * <p>Lógica: busca la solicitud existente; rechaza la operación si el estudiante ya había
+   * solicitado esa oferta en otra solicitud; copia los campos recibidos sobre el registro
+   * existente; vuelve a asignar por id la oferta y el estudiante; y guarda los cambios.
+   *
+   * @param id identificador de la solicitud
+   * @param application datos de la solicitud (los campos a guardar)
+   * @param offerId id de la oferta
+   * @param studentId id del perfil de estudiante
+   * @return la solicitud actualizada
+   * @throws ResourceNotFoundException si no existe una solicitud con ese id o no existe la oferta o
+   *     el estudiante
+   * @throws DuplicateResourceException si el estudiante ya había solicitado esa oferta en otra
+   *     solicitud
+   */
   @Override
   public ApplicationEntity updateApplication(
       Integer id, ApplicationEntity application, Integer offerId, Integer studentId) {
@@ -94,6 +137,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     return applicationRepository.save(existing);
   }
 
+  /**
+   * Borra la solicitud con el id indicado.
+   *
+   * @param id identificador de la solicitud
+   * @throws ResourceNotFoundException si no existe una solicitud con ese id
+   */
   @Override
   public void deleteApplication(Integer id) {
     log.info("Borrando una solicitud con id {}", id);

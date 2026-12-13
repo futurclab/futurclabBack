@@ -12,6 +12,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class FuturjobApplication {
 
+  /**
+   * Punto de entrada de la aplicación: arranca el contexto de Spring Boot.
+   *
+   * @param args argumentos de la línea de comandos (no se usan)
+   */
   public static void main(String[] args) {
     SpringApplication.run(FuturjobApplication.class, args);
   }

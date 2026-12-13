@@ -19,10 +19,12 @@ import lombok.NoArgsConstructor;
 @Schema(description = "DTO que contiene los datos necesarios para iniciar sesión.")
 public class LoginRequestDto {
 
+  /** Nombre de usuario con el que se inicia sesión. */
   @Schema(description = "Nombre de usuario con el que se inicia sesión.", example = "maria_lopez")
   @NotBlank
   String username;
 
+  /** Contraseña del usuario. */
   @Schema(
       description = "Contraseña del usuario.",
       accessMode = Schema.AccessMode.WRITE_ONLY,

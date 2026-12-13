@@ -25,6 +25,7 @@ import org.vedruna.futurjob.service.JwtService;
 @AllArgsConstructor
 public class JwtServiceImpl implements JwtService {
 
+  /** Propiedades de autenticación: claves secretas y duración de los access y refresh tokens. */
   private final AuthProperties authProperties;
 
   /**

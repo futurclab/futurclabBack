@@ -27,6 +27,13 @@ public class BranchServiceImpl implements BranchService {
   /** Repositorio de ramas. */
   private final BranchRepository branchRepository;
 
+  /**
+   * Devuelve todas las ramas.
+   *
+   * <p>El resultado se guarda en la caché «branches»; las operaciones de escritura la invalidan.
+   *
+   * @return lista con todas las ramas
+   */
   @Override
   @Cacheable(cacheNames = "branches")
   public List<BranchEntity> getAllBranches() {
@@ -34,6 +41,15 @@ public class BranchServiceImpl implements BranchService {
     return branchRepository.findAll();
   }
 
+  /**
+   * Busca una rama por su identificador.
+   *
+   * <p>Si ya se consultó, el resultado se sirve desde la caché «branches».
+   *
+   * @param id identificador de la rama
+   * @return la rama encontrada
+   * @throws ResourceNotFoundException si no existe una rama con ese id
+   */
   @Override
   @Cacheable(cacheNames = "branches", key = "#id")
   public BranchEntity getBranchById(Integer id) {
@@ -43,6 +59,18 @@ public class BranchServiceImpl implements BranchService {
         .orElseThrow(() -> new ResourceNotFoundException("Rama", id));
   }
 
+  /**
+   * Crea una rama nueva.
+   *
+   * <p>Lógica: rechaza la operación si ya existe otra rama con el mismo nombre; y guarda el
+   * registro.
+   *
+   * <p>Invalida la caché «branches».
+   *
+   * @param branch datos de la rama (los campos a guardar)
+   * @return la rama guardada
+   * @throws DuplicateResourceException si ya existe otra rama con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "branches", allEntries = true)
   public BranchEntity createBranch(BranchEntity branch) {
@@ -53,6 +81,20 @@ public class BranchServiceImpl implements BranchService {
     return branchRepository.save(branch);
   }
 
+  /**
+   * Edita la rama completo.
+   *
+   * <p>Lógica: busca la rama existente; rechaza la operación si ya existe otra rama con el mismo
+   * nombre; copia los campos recibidos sobre el registro existente; y guarda los cambios.
+   *
+   * <p>Invalida la caché «branches».
+   *
+   * @param id identificador de la rama
+   * @param branch datos de la rama (los campos a guardar)
+   * @return la rama actualizada
+   * @throws ResourceNotFoundException si no existe una rama con ese id
+   * @throws DuplicateResourceException si ya existe otra rama con el mismo nombre
+   */
   @Override
   @CacheEvict(cacheNames = "branches", allEntries = true)
   public BranchEntity updateBranch(Integer id, BranchEntity branch) {
@@ -65,6 +107,14 @@ public class BranchServiceImpl implements BranchService {
     return branchRepository.save(existing);
   }
 
+  /**
+   * Borra la rama con el id indicado.
+   *
+   * <p>Invalida la caché «branches».
+   *
+   * @param id identificador de la rama
+   * @throws ResourceNotFoundException si no existe una rama con ese id
+   */
   @Override
   @CacheEvict(cacheNames = "branches", allEntries = true)
   public void deleteBranch(Integer id) {
