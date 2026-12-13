@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +14,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.vedruna.futurjob.controller.dto.ApplicationDto;
+import org.vedruna.futurjob.controller.dto.ApplyRequestDto;
 import org.vedruna.futurjob.controller.dto.OfferDto;
+import org.vedruna.futurjob.persistance.model.UserEntity;
 
 /**
  * Endpoints de administración de ofertas. Las lecturas las puede hacer cualquier usuario
@@ -72,4 +76,30 @@ public interface OfferController {
   @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   ResponseEntity<Void> delete(@PathVariable Integer id);
+
+  /**
+   * GET /api/v1/offers/open: devuelve las ofertas abiertas y aprobadas por la moderación, que son
+   * las que se muestran en la página de ofertas.
+   *
+   * @return 200 con la lista.
+   */
+  @GetMapping("/open")
+  ResponseEntity<List<OfferDto>> getOpen();
+
+  /**
+   * POST /api/v1/offers/{id}/apply: el estudiante autenticado se postula a una oferta. El
+   * estudiante sale del token, no del cuerpo de la petición.
+   *
+   * @param id identificador de la oferta.
+   * @param dto mensaje del estudiante.
+   * @param user usuario autenticado, inyectado por Spring Security.
+   * @return 201 con la solicitud creada, 400 si el mensaje no es válido, 404 si la oferta no existe
+   *     o el usuario no tiene perfil de estudiante, o 409 si la oferta no está abierta o ya se
+   *     había postulado.
+   */
+  @PostMapping("/{id}/apply")
+  ResponseEntity<ApplicationDto> apply(
+      @PathVariable Integer id,
+      @RequestBody @Valid ApplyRequestDto dto,
+      @AuthenticationPrincipal UserEntity user);
 }

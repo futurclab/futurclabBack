@@ -65,7 +65,7 @@ Content-Type: application/json
 
 {
   "username": "admin",
-  "password": "Abcd1234"
+  "password": "AdminPruebas2026!"
 }
 
 ### Login con contraseña incorrecta (401)
@@ -1156,3 +1156,93 @@ Authorization: Bearer {{token}}
 ### Borrar un id que no existe (404)
 DELETE {{host}}/api/v1/centers/99999
 Authorization: Bearer {{token}}
+
+### =====================================================================
+###  LÓGICA DE NEGOCIO: ofertas abiertas, postularse y responder solicitudes
+###  Requisitos: un usuario con perfil de estudiante (token en {{userToken}}) y una
+###  empresa dueña de la oferta. Cambia los ids por los de tu base de datos.
+### =====================================================================
+
+### Ofertas abiertas y aprobadas, para la página de ofertas (200)
+GET {{host}}/api/v1/offers/open
+Authorization: Bearer {{userToken}}
+
+### Postularse a una oferta como el estudiante del token (201)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Me gustaría hacer las prácticas en vuestra empresa"
+}
+
+### Postularse otra vez a la misma oferta (409)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Segundo intento"
+}
+
+### Postularse a una oferta que no existe (404)
+POST {{host}}/api/v1/offers/99999/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Oferta inexistente"
+}
+
+### Postularse con el mensaje vacío (400)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": ""
+}
+
+### Postularse sin token (401/403)
+POST {{host}}/api/v1/offers/1/apply
+Content-Type: application/json
+
+{
+  "message": "Sin sesión"
+}
+
+### El admin acepta una solicitud pendiente (200). Cambia el 1 por el id de la solicitud
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "ACEPTADA"
+}
+
+### Responder otra vez la misma solicitud (409)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "RECHAZADA"
+}
+
+### Estado no válido (400)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PENDIENTE"
+}
+
+### Un usuario que no es la empresa dueña intenta responder (403)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "status": "ACEPTADA"
+}

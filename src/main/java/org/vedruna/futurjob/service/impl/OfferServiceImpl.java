@@ -97,4 +97,15 @@ public class OfferServiceImpl implements OfferService {
             .findById(companyId)
             .orElseThrow(() -> new ResourceNotFoundException("Perfil de empresa", companyId)));
   }
+
+  /**
+   * Devuelve las ofertas abiertas y aprobadas por la moderación.
+   *
+   * @return lista de ofertas con estado {@code ABIERTA} y moderación {@code APROBADA}.
+   */
+  @Override
+  public List<OfferEntity> getOpenOffers() {
+    log.info("Listando las ofertas abiertas y aprobadas");
+    return offerRepository.findByStatusAndModerationStatus("ABIERTA", "APROBADA");
+  }
 }

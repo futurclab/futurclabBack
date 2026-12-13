@@ -165,4 +165,12 @@ class OfferServiceImplTest {
     assertThrows(ResourceNotFoundException.class, () -> service.deleteOffer(99));
     verify(repository, never()).delete(any());
   }
+
+  @Test
+  void getOpenOffers_returnsOnlyOpenAndApproved() {
+    List<OfferEntity> expected = List.of(new OfferEntity());
+    when(repository.findByStatusAndModerationStatus("ABIERTA", "APROBADA")).thenReturn(expected);
+
+    assertEquals(expected, service.getOpenOffers());
+  }
 }

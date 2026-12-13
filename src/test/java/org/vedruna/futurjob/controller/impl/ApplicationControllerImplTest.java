@@ -15,7 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.vedruna.futurjob.controller.converter.ApplicationConverter;
 import org.vedruna.futurjob.controller.dto.ApplicationDto;
+import org.vedruna.futurjob.controller.dto.ApplicationStatusUpdateDto;
 import org.vedruna.futurjob.persistance.model.ApplicationEntity;
+import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.service.ApplicationService;
 
 @ExtendWith(MockitoExtension.class)
@@ -98,5 +100,20 @@ class ApplicationControllerImplTest {
 
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
     verify(service).deleteApplication(1);
+  }
+
+  @Test
+  void respond_returns200WithUpdatedApplication() {
+    UserEntity user = new UserEntity();
+    ApplicationEntity entity = new ApplicationEntity();
+    ApplicationDto dto = new ApplicationDto();
+    when(service.respondToApplication(user, 7, "ACEPTADA")).thenReturn(entity);
+    when(converter.toDto(entity)).thenReturn(dto);
+
+    ResponseEntity<ApplicationDto> response =
+        controller.respond(7, new ApplicationStatusUpdateDto("ACEPTADA"), user);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertSame(dto, response.getBody());
   }
 }

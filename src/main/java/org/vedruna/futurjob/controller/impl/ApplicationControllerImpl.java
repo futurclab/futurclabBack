@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.vedruna.futurjob.controller.ApplicationController;
 import org.vedruna.futurjob.controller.converter.ApplicationConverter;
 import org.vedruna.futurjob.controller.dto.ApplicationDto;
+import org.vedruna.futurjob.controller.dto.ApplicationStatusUpdateDto;
+import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.service.ApplicationService;
 
 /**
@@ -58,5 +60,21 @@ public class ApplicationControllerImpl implements ApplicationController {
   public ResponseEntity<Void> delete(Integer id) {
     applicationService.deleteApplication(id);
     return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * Acepta o rechaza una solicitud. Delega en el servicio la comprobación de propiedad y de estado.
+   *
+   * @param id identificador de la solicitud.
+   * @param dto nuevo estado.
+   * @param user usuario autenticado que responde.
+   * @return respuesta HTTP 200 con la solicitud actualizada.
+   */
+  @Override
+  public ResponseEntity<ApplicationDto> respond(
+      Integer id, ApplicationStatusUpdateDto dto, UserEntity user) {
+    return ResponseEntity.ok(
+        applicationConverter.toDto(
+            applicationService.respondToApplication(user, id, dto.getStatus())));
   }
 }

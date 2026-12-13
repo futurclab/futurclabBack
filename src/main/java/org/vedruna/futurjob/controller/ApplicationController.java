@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.vedruna.futurjob.controller.dto.ApplicationDto;
+import org.vedruna.futurjob.controller.dto.ApplicationStatusUpdateDto;
+import org.vedruna.futurjob.persistance.model.UserEntity;
 
 /**
  * Endpoints de administración de solicitudes. Contienen datos sensibles, así que todos los
@@ -75,4 +78,21 @@ public interface ApplicationController {
   @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   ResponseEntity<Void> delete(@PathVariable Integer id);
+
+  /**
+   * PUT /api/v1/applications/{id}/status: la empresa dueña de la oferta (o un admin) acepta o
+   * rechaza una solicitud pendiente. No exige un rol concreto: la comprobación de que el usuario es
+   * la empresa dueña de la oferta se hace en el servicio.
+   *
+   * @param id identificador de la solicitud.
+   * @param dto nuevo estado ({@code ACEPTADA} o {@code RECHAZADA}).
+   * @param user usuario autenticado, inyectado por Spring Security.
+   * @return 200 con la solicitud actualizada, 400 si el estado no es válido, 403 si no es la
+   *     empresa dueña de la oferta, 404 si no existe o 409 si ya estaba respondida.
+   */
+  @PutMapping("/{id}/status")
+  ResponseEntity<ApplicationDto> respond(
+      @PathVariable Integer id,
+      @RequestBody @Valid ApplicationStatusUpdateDto dto,
+      @AuthenticationPrincipal UserEntity user);
 }

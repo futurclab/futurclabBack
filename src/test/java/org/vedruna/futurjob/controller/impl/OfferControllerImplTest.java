@@ -13,9 +13,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.vedruna.futurjob.controller.converter.ApplicationConverter;
 import org.vedruna.futurjob.controller.converter.OfferConverter;
+import org.vedruna.futurjob.controller.dto.ApplicationDto;
+import org.vedruna.futurjob.controller.dto.ApplyRequestDto;
 import org.vedruna.futurjob.controller.dto.OfferDto;
+import org.vedruna.futurjob.persistance.model.ApplicationEntity;
 import org.vedruna.futurjob.persistance.model.OfferEntity;
+import org.vedruna.futurjob.persistance.model.UserEntity;
+import org.vedruna.futurjob.service.ApplicationService;
 import org.vedruna.futurjob.service.OfferService;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,6 +30,10 @@ class OfferControllerImplTest {
   @Mock private OfferService service;
 
   @Mock private OfferConverter converter;
+
+  @Mock private ApplicationService applicationService;
+
+  @Mock private ApplicationConverter applicationConverter;
 
   @InjectMocks private OfferControllerImpl controller;
 
@@ -98,5 +108,33 @@ class OfferControllerImplTest {
 
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
     verify(service).deleteOffer(1);
+  }
+
+  @Test
+  void getOpen_returns200WithOpenOffers() {
+    List<OfferEntity> entities = List.of(new OfferEntity());
+    List<OfferDto> dtos = List.of(new OfferDto());
+    when(service.getOpenOffers()).thenReturn(entities);
+    when(converter.toDtoList(entities)).thenReturn(dtos);
+
+    ResponseEntity<List<OfferDto>> response = controller.getOpen();
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(dtos, response.getBody());
+  }
+
+  @Test
+  void apply_returns201WithCreatedApplication() {
+    UserEntity user = new UserEntity();
+    ApplicationEntity entity = new ApplicationEntity();
+    ApplicationDto dto = new ApplicationDto();
+    when(applicationService.applyToOffer(user, 1, "Hola")).thenReturn(entity);
+    when(applicationConverter.toDto(entity)).thenReturn(dto);
+
+    ResponseEntity<ApplicationDto> response =
+        controller.apply(1, new ApplyRequestDto("Hola"), user);
+
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    assertSame(dto, response.getBody());
   }
 }

@@ -54,4 +54,12 @@ public interface OfferService {
    * @throws org.vedruna.futurjob.persistance.exception.ResourceNotFoundException si no existe.
    */
   void deleteOffer(Integer id);
+
+  /**
+   * Devuelve las ofertas a las que un estudiante puede postularse: abiertas y aprobadas por la
+   * moderación.
+   *
+   * @return lista de ofertas abiertas y aprobadas.
+   */
+  List<OfferEntity> getOpenOffers();
 }

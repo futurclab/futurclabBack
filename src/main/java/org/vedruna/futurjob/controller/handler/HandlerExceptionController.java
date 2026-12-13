@@ -30,6 +30,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.InvalidOperationException;
 import org.vedruna.futurjob.persistance.exception.InvalidPasswordException;
 import org.vedruna.futurjob.persistance.exception.InvalidRefreshTokenException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -229,6 +230,30 @@ public class HandlerExceptionController extends ResponseEntityExceptionHandler {
     problemDetail.setTitle("DuplicateResourceException: Resource Already Exists");
     // Registramos el error en el log.
     log.warn("Duplicate Resource Exception (409): {}", ex.getMessage());
+    // Devolvemos la respuesta con el ProblemDetail y el estado CONFLICT.
+    return handleExceptionInternal(
+        ex, problemDetail, new HttpHeaders(), HttpStatus.CONFLICT, request);
+  }
+
+  /**
+   * Maneja la excepción personalizada {@code InvalidOperationException}, lanzada cuando una
+   * operación de negocio no es posible en el estado actual del recurso (oferta cerrada, solicitud
+   * ya respondida...). Genera una respuesta 409 Conflict.
+   *
+   * @param ex La excepción {@code InvalidOperationException}.
+   * @param request La solicitud web actual.
+   * @return {@code ResponseEntity} con el estado 409 y el mensaje de la excepción.
+   */
+  @ExceptionHandler(InvalidOperationException.class)
+  protected ResponseEntity<Object> handleInvalidOperation(
+      InvalidOperationException ex, WebRequest request) {
+    // Instanciamos un ProblemDetail con el status CONFLICT y el mensaje de la excepcion.
+    ProblemDetail problemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    // Establecemos el título del error.
+    problemDetail.setTitle("InvalidOperationException: Operation Not Allowed");
+    // Registramos el error en el log.
+    log.warn("Invalid Operation Exception (409): {}", ex.getMessage());
     // Devolvemos la respuesta con el ProblemDetail y el estado CONFLICT.
     return handleExceptionInternal(
         ex, problemDetail, new HttpHeaders(), HttpStatus.CONFLICT, request);
