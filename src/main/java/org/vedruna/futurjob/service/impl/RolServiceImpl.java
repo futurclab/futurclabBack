@@ -3,6 +3,8 @@ package org.vedruna.futurjob.service.impl;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -26,18 +28,21 @@ public class RolServiceImpl implements RolService {
   private final RolRepository rolRepository;
 
   @Override
+  @Cacheable(cacheNames = "roles")
   public List<RolEntity> getAllRoles() {
     log.info("Listando todos los roles");
     return rolRepository.findAll();
   }
 
   @Override
+  @Cacheable(cacheNames = "roles", key = "#id")
   public RolEntity getRolById(Integer id) {
     log.info("Buscando un rol con id {}", id);
     return rolRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rol", id));
   }
 
   @Override
+  @CacheEvict(cacheNames = "roles", allEntries = true)
   public RolEntity createRol(RolEntity rol) {
     log.info("Creando un rol '{}'", rol.getRolName());
     if (rolRepository.existsByRolName(rol.getRolName())) {
@@ -47,6 +52,7 @@ public class RolServiceImpl implements RolService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "roles", allEntries = true)
   public RolEntity updateRol(Integer id, RolEntity rol) {
     log.info("Editando un rol con id {}", id);
     RolEntity existing = getRolById(id);
@@ -58,6 +64,7 @@ public class RolServiceImpl implements RolService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "roles", allEntries = true)
   public void deleteRol(Integer id) {
     log.info("Borrando un rol con id {}", id);
     rolRepository.delete(getRolById(id));

@@ -3,6 +3,8 @@ package org.vedruna.futurjob.service.impl;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -26,12 +28,14 @@ public class SkillServiceImpl implements SkillService {
   private final SkillRepository skillRepository;
 
   @Override
+  @Cacheable(cacheNames = "skills")
   public List<SkillEntity> getAllSkills() {
     log.info("Listando todas las habilidades");
     return skillRepository.findAll();
   }
 
   @Override
+  @Cacheable(cacheNames = "skills", key = "#id")
   public SkillEntity getSkillById(Integer id) {
     log.info("Buscando una habilidad con id {}", id);
     return skillRepository
@@ -40,6 +44,7 @@ public class SkillServiceImpl implements SkillService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "skills", allEntries = true)
   public SkillEntity createSkill(SkillEntity skill) {
     log.info("Creando una habilidad '{}'", skill.getName());
     if (skillRepository.existsByName(skill.getName())) {
@@ -49,6 +54,7 @@ public class SkillServiceImpl implements SkillService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "skills", allEntries = true)
   public SkillEntity updateSkill(Integer id, SkillEntity skill) {
     log.info("Editando una habilidad con id {}", id);
     SkillEntity existing = getSkillById(id);
@@ -60,6 +66,7 @@ public class SkillServiceImpl implements SkillService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "skills", allEntries = true)
   public void deleteSkill(Integer id) {
     log.info("Borrando una habilidad con id {}", id);
     skillRepository.delete(getSkillById(id));

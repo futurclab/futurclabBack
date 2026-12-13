@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +33,7 @@ import org.vedruna.futurjob.persistance.model.RolEntity;
 import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.persistance.repository.RolRepository;
 import org.vedruna.futurjob.persistance.repository.UserRepository;
+import org.vedruna.futurjob.service.LoginAttemptService;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
@@ -47,6 +49,8 @@ class AuthServiceImplTest {
   @Mock private AuthenticationManager authenticationManager;
 
   @Mock private UserDetailsService userDetailsService;
+
+  @Mock private LoginAttemptService loginAttemptService;
 
   @InjectMocks private AuthServiceImpl authService;
 
@@ -319,6 +323,73 @@ class AuthServiceImplTest {
     assertThrows(
         NoSuchElementException.class,
         () -> authService.changePassword(user, "oldPass1234", "newPass1234"));
+
+    verify(userRepo, never()).save(any());
+  }
+
+  @Test
+  void testLogin_success_resetsFailedAttempts() {
+    UserEntity input = new UserEntity();
+    input.setUsername("testuser");
+    input.setPassword("plain");
+
+    UserEntity dbUser = createValidUser("testuser");
+
+    when(userRepo.findByUsername("testuser")).thenReturn(Optional.of(dbUser));
+    when(jwtService.generateAccessToken(dbUser)).thenReturn("access");
+    when(jwtService.generateRefreshToken(dbUser)).thenReturn("refresh");
+
+    authService.login(input);
+
+    verify(loginAttemptService).reset("testuser");
+    verify(loginAttemptService, never()).registerFailure(any());
+  }
+
+  @Test
+  void testLogin_badCredentials_firstFailure_doesNotLock() {
+    UserEntity input = new UserEntity();
+    input.setUsername("testuser");
+    input.setPassword("wrong");
+
+    when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
+    when(loginAttemptService.registerFailure("testuser")).thenReturn(1);
+
+    assertThrows(BadCredentialsException.class, () -> authService.login(input));
+
+    verify(userRepo, never()).save(any());
+    verify(loginAttemptService, never()).reset(any());
+  }
+
+  @Test
+  void testLogin_badCredentials_thirdFailure_locksAccount() {
+    UserEntity input = new UserEntity();
+    input.setUsername("testuser");
+    input.setPassword("wrong");
+
+    UserEntity dbUser = createValidUser("testuser");
+
+    when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
+    when(loginAttemptService.registerFailure("testuser")).thenReturn(3);
+    when(userRepo.findByUsername("testuser")).thenReturn(Optional.of(dbUser));
+
+    assertThrows(BadCredentialsException.class, () -> authService.login(input));
+
+    assertTrue(dbUser.getIsLocked());
+    verify(userRepo).save(dbUser);
+    verify(loginAttemptService).reset("testuser");
+  }
+
+  @Test
+  void testLogin_badCredentials_unknownUser_doesNotLockAnything() {
+    UserEntity input = new UserEntity();
+    input.setUsername("fantasma");
+    input.setPassword("wrong");
+
+    when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
+    when(loginAttemptService.registerFailure("fantasma")).thenReturn(3);
+    when(userRepo.findByUsername("fantasma")).thenReturn(Optional.empty());
+
+    assertThrows(BadCredentialsException.class, () -> authService.login(input));
 
     verify(userRepo, never()).save(any());
   }

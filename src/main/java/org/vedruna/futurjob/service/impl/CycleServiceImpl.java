@@ -3,6 +3,8 @@ package org.vedruna.futurjob.service.impl;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -31,12 +33,14 @@ public class CycleServiceImpl implements CycleService {
   private final BranchRepository branchRepository;
 
   @Override
+  @Cacheable(cacheNames = "cycles")
   public List<CycleEntity> getAllCycles() {
     log.info("Listando todos los ciclos");
     return cycleRepository.findAll();
   }
 
   @Override
+  @Cacheable(cacheNames = "cycles", key = "#id")
   public CycleEntity getCycleById(Integer id) {
     log.info("Buscando el ciclo con id {}", id);
     return cycleRepository
@@ -45,6 +49,7 @@ public class CycleServiceImpl implements CycleService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "cycles", allEntries = true)
   public CycleEntity createCycle(CycleEntity cycle, Integer branchId) {
     log.info("Creando el ciclo '{}' en la rama {}", cycle.getName(), branchId);
     if (cycleRepository.existsByName(cycle.getName())) {
@@ -55,6 +60,7 @@ public class CycleServiceImpl implements CycleService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "cycles", allEntries = true)
   public CycleEntity updateCycle(Integer id, CycleEntity cycle, Integer branchId) {
     log.info("Editando el ciclo con id {}", id);
     CycleEntity existing = getCycleById(id);
@@ -67,6 +73,7 @@ public class CycleServiceImpl implements CycleService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "cycles", allEntries = true)
   public void deleteCycle(Integer id) {
     log.info("Borrando el ciclo con id {}", id);
     cycleRepository.delete(getCycleById(id));

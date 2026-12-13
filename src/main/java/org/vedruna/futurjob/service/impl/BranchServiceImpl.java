@@ -3,6 +3,8 @@ package org.vedruna.futurjob.service.impl;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -26,12 +28,14 @@ public class BranchServiceImpl implements BranchService {
   private final BranchRepository branchRepository;
 
   @Override
+  @Cacheable(cacheNames = "branches")
   public List<BranchEntity> getAllBranches() {
     log.info("Listando todas las ramas");
     return branchRepository.findAll();
   }
 
   @Override
+  @Cacheable(cacheNames = "branches", key = "#id")
   public BranchEntity getBranchById(Integer id) {
     log.info("Buscando una rama con id {}", id);
     return branchRepository
@@ -40,6 +44,7 @@ public class BranchServiceImpl implements BranchService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "branches", allEntries = true)
   public BranchEntity createBranch(BranchEntity branch) {
     log.info("Creando una rama '{}'", branch.getName());
     if (branchRepository.existsByName(branch.getName())) {
@@ -49,6 +54,7 @@ public class BranchServiceImpl implements BranchService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "branches", allEntries = true)
   public BranchEntity updateBranch(Integer id, BranchEntity branch) {
     log.info("Editando una rama con id {}", id);
     BranchEntity existing = getBranchById(id);
@@ -60,6 +66,7 @@ public class BranchServiceImpl implements BranchService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "branches", allEntries = true)
   public void deleteBranch(Integer id) {
     log.info("Borrando una rama con id {}", id);
     branchRepository.delete(getBranchById(id));

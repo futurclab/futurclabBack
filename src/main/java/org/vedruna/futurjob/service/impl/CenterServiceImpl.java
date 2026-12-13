@@ -3,6 +3,8 @@ package org.vedruna.futurjob.service.impl;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
@@ -26,12 +28,14 @@ public class CenterServiceImpl implements CenterService {
   private final CenterRepository centerRepository;
 
   @Override
+  @Cacheable(cacheNames = "centers")
   public List<CenterEntity> getAllCenters() {
     log.info("Listando todos los centros");
     return centerRepository.findAll();
   }
 
   @Override
+  @Cacheable(cacheNames = "centers", key = "#id")
   public CenterEntity getCenterById(Integer id) {
     log.info("Buscando el centro con id {}", id);
     return centerRepository
@@ -40,6 +44,7 @@ public class CenterServiceImpl implements CenterService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "centers", allEntries = true)
   public CenterEntity createCenter(CenterEntity center) {
     log.info("Creando el centro '{}'", center.getName());
     if (centerRepository.existsByName(center.getName())) {
@@ -49,6 +54,7 @@ public class CenterServiceImpl implements CenterService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "centers", allEntries = true)
   public CenterEntity updateCenter(Integer id, CenterEntity center) {
     log.info("Editando el centro con id {}", id);
     CenterEntity existing = getCenterById(id);
@@ -62,6 +68,7 @@ public class CenterServiceImpl implements CenterService {
   }
 
   @Override
+  @CacheEvict(cacheNames = "centers", allEntries = true)
   public void deleteCenter(Integer id) {
     log.info("Borrando el centro con id {}", id);
     centerRepository.delete(getCenterById(id));

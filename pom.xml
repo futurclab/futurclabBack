@@ -76,6 +76,15 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>2.7.0</version>
 		</dependency>
+		<!-- Caché en memoria (Spring Cache + Caffeine): intentos fallidos de login y consultas de tablas de referencia. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
 		<!-- Librería mapstruct para convertir de un objeto a otro.-->
 		<dependency>
 			<groupId>org.mapstruct</groupId>

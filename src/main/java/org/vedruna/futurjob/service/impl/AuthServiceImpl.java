@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -21,12 +22,16 @@ import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.persistance.repository.RolRepository;
 import org.vedruna.futurjob.persistance.repository.UserRepository;
 import org.vedruna.futurjob.service.AuthService;
+import org.vedruna.futurjob.service.LoginAttemptService;
 
 /** Servicio encargado del registro de usuarios, autenticación y renovación de tokens JWT. */
 @Slf4j
 @Service
 @AllArgsConstructor
 public class AuthServiceImpl implements AuthService {
+
+  /** Número de intentos de login fallidos seguidos a partir del cual se bloquea la cuenta. */
+  public static final int MAX_FAILED_LOGIN_ATTEMPTS = 3;
 
   /** Repositorio para consultar y guardar usuarios. */
   private final UserRepository userRepo;
@@ -46,19 +51,31 @@ public class AuthServiceImpl implements AuthService {
   /** Servicio encargado de cargar los detalles de un usuario. */
   private final UserDetailsService userDetailsService;
 
+  /** Servicio que guarda en caché los intentos de login fallidos. */
+  private final LoginAttemptService loginAttemptService;
+
   /**
    * Autentica un usuario mediante sus credenciales y genera sus tokens.
    *
    * @param user entidad que contiene el nombre de usuario y la contraseña.
    * @return respuesta con Access Token y Refresh Token.
    * @throws UserNotFoundException si no se encuentra el usuario autenticado.
+   * @throws BadCredentialsException si las credenciales no son correctas. Cada fallo se cuenta en
+   *     caché y, al llegar a {@value #MAX_FAILED_LOGIN_ATTEMPTS}, la cuenta queda bloqueada.
    */
   public AuthResponseDto login(UserEntity user) {
 
     log.info("Intento de login del usuario '{}'", user.getUsername());
 
-    authenticationManager.authenticate(
-        new UsernamePasswordAuthenticationToken(user.getUsername(), user.getPassword()));
+    try {
+      authenticationManager.authenticate(
+          new UsernamePasswordAuthenticationToken(user.getUsername(), user.getPassword()));
+    } catch (BadCredentialsException e) {
+      registerFailedLogin(user.getUsername());
+      throw e;
+    }
+
+    loginAttemptService.reset(user.getUsername());
 
     UserEntity userEntity =
         userRepo.findByUsername(user.getUsername()).orElseThrow(UserNotFoundException::new);
@@ -215,5 +232,39 @@ public class AuthServiceImpl implements AuthService {
     userRepo.save(stored);
 
     log.info("Contraseña del usuario '{}' cambiada correctamente", stored.getUsername());
+  }
+
+  /**
+   * Cuenta un login fallido en caché y bloquea la cuenta al llegar al máximo de intentos.
+   *
+   * <p>Si el usuario no existe solo se cuenta el fallo, sin bloquear nada. Al bloquear, el contador
+   * se reinicia: para desbloquear la cuenta un administrador pone {@code isLocked} a false con
+   * {@code PUT /api/v1/users/{id}}.
+   *
+   * @param username nombre de usuario con el que se ha intentado entrar.
+   */
+  private void registerFailedLogin(String username) {
+    int attempts = loginAttemptService.registerFailure(username);
+
+    log.warn(
+        "Login fallido del usuario '{}' (intento {} de {})",
+        username,
+        attempts,
+        MAX_FAILED_LOGIN_ATTEMPTS);
+
+    if (attempts < MAX_FAILED_LOGIN_ATTEMPTS) {
+      return;
+    }
+
+    userRepo
+        .findByUsername(username)
+        .ifPresent(
+            locked -> {
+              locked.setIsLocked(true);
+              userRepo.save(locked);
+              log.warn("Cuenta '{}' bloqueada tras {} intentos fallidos", username, attempts);
+            });
+
+    loginAttemptService.reset(username);
   }
 }

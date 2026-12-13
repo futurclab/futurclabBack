@@ -149,6 +149,52 @@ Content-Type: application/json
   "newPassword": "Abcd1234"
 }
 
+### Bloqueo por intentos fallidos: registrar un usuario de prueba (201; 409 si ya existe)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "Abcd1234",
+  "email": "bloqueotest@example.com"
+}
+
+### Intento fallido 1 de 3 (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-1"
+}
+
+### Intento fallido 2 de 3 (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-2"
+}
+
+### Intento fallido 3 de 3: la cuenta queda bloqueada (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-3"
+}
+
+### Con la contraseña CORRECTA ya no deja entrar: cuenta bloqueada (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "Abcd1234"
+}
+
 ### =====================================================================
 ###  2. ROLES (solo ADMIN)
 ### =====================================================================
