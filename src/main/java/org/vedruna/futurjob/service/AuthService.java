@@ -29,4 +29,15 @@ public interface AuthService {
    * @return DTO con el nuevo Access Token.
    */
   AuthResponseDto refreshToken(String refreshToken);
+
+  /**
+   * Cambia la contraseña de un usuario tras comprobar la contraseña actual.
+   *
+   * @param user usuario autenticado que solicita el cambio.
+   * @param currentPassword contraseña actual en texto plano.
+   * @param newPassword contraseña nueva en texto plano.
+   * @throws org.vedruna.futurjob.persistance.exception.InvalidPasswordException si la actual no
+   *     coincide o la nueva es igual a la actual.
+   */
+  void changePassword(UserEntity user, String currentPassword, String newPassword);
 }

@@ -6,38 +6,33 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @Data
 @ConfigurationProperties(prefix = "auth")
 /**
- * Propiedades de configuración relacionadas con la autenticación y la gestión
- * de los tokens JWT.
+ * Propiedades de configuración relacionadas con la autenticación y la gestión de los tokens JWT.
  *
- * Permite configurar las claves secretas y los tiempos de expiración
- * de los Access Tokens y Refresh Tokens.
+ * <p>Permite configurar las claves secretas y los tiempos de expiración de los Access Tokens y
+ * Refresh Tokens.
  */
 public class AuthProperties {
 
   /**
-   * Clave secreta (Base64) utilizada para firmar y verificar el Access Token.
-   * Inyectada desde la
+   * Clave secreta (Base64) utilizada para firmar y verificar el Access Token. Inyectada desde la
    * configuración de la aplicación (e.g., application.properties).
    */
   private String accessTokenSecretKey;
 
   /**
-   * Tiempo de vida del Access Token en milisegundos. Debe ser un periodo corto
-   * (máximo unos 3
+   * Tiempo de vida del Access Token en milisegundos. Debe ser un periodo corto (máximo unos 3
    * minutos!).
    */
   private Long accessTokenExpiration;
 
   /**
-   * Clave secreta (Base64) utilizada para firmar y verificar el Refresh Token. Se
-   * recomienda que
+   * Clave secreta (Base64) utilizada para firmar y verificar el Refresh Token. Se recomienda que
    * sea distinta a la del Access Token por seguridad.
    */
   private String refreshTokenSecretKey;
 
   /**
-   * Tiempo de vida del Refresh Token en milisegundos. Debe ser un periodo largo
-   * (máximo unos 7
+   * Tiempo de vida del Refresh Token en milisegundos. Debe ser un periodo largo (máximo unos 7
    * días!).
    */
   private Long refreshTokenExpiration;

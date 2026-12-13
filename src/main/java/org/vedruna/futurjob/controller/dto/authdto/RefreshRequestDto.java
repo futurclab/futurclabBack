@@ -13,11 +13,10 @@ import lombok.NoArgsConstructor;
 /**
  * DTO utilizado para solicitar la renovación de un Access Token.
  *
- * Contiene el Refresh Token que permite obtener un nuevo token
- * de acceso sin volver a iniciar sesión.
+ * <p>Contiene el Refresh Token que permite obtener un nuevo token de acceso sin volver a iniciar
+ * sesión.
  */
 public class RefreshRequestDto {
   /** El Refresh Token que se desea canjear por un nuevo Access Token. */
-  @NotBlank
-  String refreshToken;
+  @NotBlank String refreshToken;
 }

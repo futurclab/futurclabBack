@@ -100,6 +100,55 @@ Authorization: Bearer {{userToken}}
 ### Mis datos sin token (401/403)
 GET {{host}}/api/v1/auth/me
 
+### Cambiar contraseña con la actual incorrecta (400)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "contraseña-incorrecta",
+  "newPassword": "NuevaClave1234"
+}
+
+### Cambiar contraseña con la nueva demasiado corta (400)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "corta"
+}
+
+### Cambiar contraseña sin token (401/403)
+PUT {{host}}/api/v1/auth/change-password
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "NuevaClave1234"
+}
+
+### Cambiar contraseña correctamente (204)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "NuevaClave1234"
+}
+
+### Volver a la contraseña original, para poder repetir la colección (204)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "NuevaClave1234",
+  "newPassword": "Abcd1234"
+}
+
 ### =====================================================================
 ###  2. ROLES (solo ADMIN)
 ### =====================================================================

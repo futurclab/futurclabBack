@@ -10,9 +10,8 @@ import org.vedruna.futurjob.controller.dto.MainDto;
 /**
  * Implementación del controlador principal de la aplicación.
  *
- * Proporciona endpoints de prueba para comprobar el acceso público,
- * el acceso de usuarios autenticados y el acceso exclusivo
- * de administradores.
+ * <p>Proporciona endpoints de prueba para comprobar el acceso público, el acceso de usuarios
+ * autenticados y el acceso exclusivo de administradores.
  */
 @CrossOrigin
 @RestController

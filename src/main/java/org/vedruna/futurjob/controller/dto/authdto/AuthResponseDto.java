@@ -11,11 +11,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 /**
- * DTO que representa la respuesta devuelta por el sistema después de
- * una autenticación correcta.
+ * DTO que representa la respuesta devuelta por el sistema después de una autenticación correcta.
  *
- * Contiene el tipo de token, el Access Token, el tiempo de expiración,
- * el Refresh Token y el ámbito de autorización.
+ * <p>Contiene el tipo de token, el Access Token, el tiempo de expiración, el Refresh Token y el
+ * ámbito de autorización.
  */
 public class AuthResponseDto {
 

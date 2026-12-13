@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.controller.dto.authdto.AuthResponseDto;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.InvalidPasswordException;
 import org.vedruna.futurjob.persistance.exception.InvalidRefreshTokenException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.exception.UserNotFoundException;
@@ -170,5 +171,49 @@ public class AuthServiceImpl implements AuthService {
         .expiresIn(jwtService.getAccessTokenExpiresIn())
         .refreshToken(refreshToken)
         .build();
+  }
+
+  /**
+   * Cambia la contraseña del usuario autenticado.
+   *
+   * <p>Recarga el usuario desde la base de datos, comprueba que la contraseña actual coincide con
+   * el hash BCrypt almacenado y que la nueva es distinta. Guarda la nueva cifrada con BCrypt y
+   * renueva la fecha de expiración de las credenciales.
+   *
+   * @param user usuario autenticado que solicita el cambio.
+   * @param currentPassword contraseña actual en texto plano.
+   * @param newPassword contraseña nueva en texto plano.
+   * @throws UserNotFoundException si el usuario ya no existe.
+   * @throws InvalidPasswordException si la contraseña actual no coincide o la nueva es igual a la
+   *     actual.
+   */
+  @Override
+  public void changePassword(UserEntity user, String currentPassword, String newPassword) {
+
+    log.info("Solicitado cambio de contraseña del usuario '{}'", user.getUsername());
+
+    UserEntity stored = userRepo.findById(user.getUserId()).orElseThrow(UserNotFoundException::new);
+
+    if (!passwordEncoder.matches(currentPassword, stored.getPassword())) {
+      log.warn(
+          "Cambio de contraseña rechazado: contraseña actual incorrecta ('{}')",
+          stored.getUsername());
+
+      throw new InvalidPasswordException("La contraseña actual no es correcta.");
+    }
+
+    if (currentPassword.equals(newPassword)) {
+      log.warn(
+          "Cambio de contraseña rechazado: la nueva es igual a la actual ('{}')",
+          stored.getUsername());
+
+      throw new InvalidPasswordException("La contraseña nueva debe ser distinta de la actual.");
+    }
+
+    stored.setPassword(passwordEncoder.encode(newPassword));
+    stored.setCredentialsExpirationDate(LocalDate.now().plusYears(1));
+    userRepo.save(stored);
+
+    log.info("Contraseña del usuario '{}' cambiada correctamente", stored.getUsername());
   }
 }

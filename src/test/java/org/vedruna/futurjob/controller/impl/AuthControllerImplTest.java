@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.vedruna.futurjob.controller.converter.UserConverter;
 import org.vedruna.futurjob.controller.dto.UserDto;
 import org.vedruna.futurjob.controller.dto.authdto.AuthResponseDto;
+import org.vedruna.futurjob.controller.dto.authdto.ChangePasswordRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.LoginRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.RefreshRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.RegisterRequestDto;
@@ -125,5 +126,16 @@ class AuthControllerImplTest {
     assertEquals("new-access-token", response.getBody().getAccessToken());
     assertEquals("sample-refresh-token", response.getBody().getRefreshToken());
     verify(authService).refreshToken("sample-refresh-token");
+  }
+
+  @Test
+  void testChangePassword_returnsNoContent() {
+    UserEntity user = new UserEntity();
+    ChangePasswordRequestDto request = new ChangePasswordRequestDto("oldPass1234", "newPass1234");
+
+    ResponseEntity<Void> response = authController.changePassword(user, request);
+
+    assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+    verify(authService).changePassword(user, "oldPass1234", "newPass1234");
   }
 }

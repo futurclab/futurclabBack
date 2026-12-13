@@ -6,8 +6,8 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 /**
- * DTO sencillo utilizado para transportar mensajes de respuesta
- * desde los endpoints de prueba del controlador principal.
+ * DTO sencillo utilizado para transportar mensajes de respuesta desde los endpoints de prueba del
+ * controlador principal.
  */
 public class MainDto {
   String message;

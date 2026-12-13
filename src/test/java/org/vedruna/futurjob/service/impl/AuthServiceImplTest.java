@@ -25,6 +25,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.vedruna.futurjob.controller.dto.authdto.AuthResponseDto;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
+import org.vedruna.futurjob.persistance.exception.InvalidPasswordException;
 import org.vedruna.futurjob.persistance.exception.InvalidRefreshTokenException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.RolEntity;
@@ -261,5 +262,64 @@ class AuthServiceImplTest {
 
     verify(jwtService, never()).isRefreshTokenValid(any(), any());
     verify(jwtService, never()).generateAccessToken(any(UserEntity.class));
+  }
+
+  @Test
+  void testChangePassword_success() {
+    UserEntity user = createValidUser("testuser");
+    user.setPassword("oldHash");
+
+    when(userRepo.findById(1)).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("oldPass1234", "oldHash")).thenReturn(true);
+    when(passwordEncoder.encode("newPass1234")).thenReturn("newHash");
+
+    authService.changePassword(user, "oldPass1234", "newPass1234");
+
+    assertEquals("newHash", user.getPassword());
+    assertTrue(user.getCredentialsExpirationDate().isAfter(LocalDate.now().plusMonths(11)));
+    verify(userRepo).save(user);
+  }
+
+  @Test
+  void testChangePassword_wrongCurrentPassword() {
+    UserEntity user = createValidUser("testuser");
+    user.setPassword("oldHash");
+
+    when(userRepo.findById(1)).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("wrong", "oldHash")).thenReturn(false);
+
+    assertThrows(
+        InvalidPasswordException.class,
+        () -> authService.changePassword(user, "wrong", "newPass1234"));
+
+    verify(userRepo, never()).save(any());
+  }
+
+  @Test
+  void testChangePassword_sameAsCurrent() {
+    UserEntity user = createValidUser("testuser");
+    user.setPassword("oldHash");
+
+    when(userRepo.findById(1)).thenReturn(Optional.of(user));
+    when(passwordEncoder.matches("samePass123", "oldHash")).thenReturn(true);
+
+    assertThrows(
+        InvalidPasswordException.class,
+        () -> authService.changePassword(user, "samePass123", "samePass123"));
+
+    verify(userRepo, never()).save(any());
+  }
+
+  @Test
+  void testChangePassword_userNotFound() {
+    UserEntity user = createValidUser("ghost");
+
+    when(userRepo.findById(1)).thenReturn(Optional.empty());
+
+    assertThrows(
+        NoSuchElementException.class,
+        () -> authService.changePassword(user, "oldPass1234", "newPass1234"));
+
+    verify(userRepo, never()).save(any());
   }
 }

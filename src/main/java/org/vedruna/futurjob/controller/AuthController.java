@@ -7,10 +7,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.vedruna.futurjob.controller.dto.UserDto;
 import org.vedruna.futurjob.controller.dto.authdto.AuthResponseDto;
+import org.vedruna.futurjob.controller.dto.authdto.ChangePasswordRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.LoginRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.RefreshRequestDto;
 import org.vedruna.futurjob.controller.dto.authdto.RegisterRequestDto;
@@ -58,4 +60,17 @@ public interface AuthController {
    */
   @PostMapping("/refresh")
   ResponseEntity<AuthResponseDto> refreshToken(@RequestBody @Valid RefreshRequestDto request);
+
+  /**
+   * PUT /api/v1/auth/change-password: cambia la contraseña del usuario autenticado. Requiere token.
+   *
+   * @param userLogueado usuario autenticado, inyectado por Spring Security.
+   * @param request contraseña actual y contraseña nueva.
+   * @return 204 sin contenido si se cambia, 400 si los datos no son válidos o la contraseña actual
+   *     no coincide, o 401 si no hay token.
+   */
+  @PutMapping("/change-password")
+  ResponseEntity<Void> changePassword(
+      @AuthenticationPrincipal UserEntity userLogueado,
+      @RequestBody @Valid ChangePasswordRequestDto request);
 }

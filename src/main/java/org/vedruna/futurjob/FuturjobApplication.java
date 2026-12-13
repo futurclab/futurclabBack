@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * Clase principal de la aplicación FuturJob.
  *
- * Se encarga de iniciar el contexto de Spring Boot y poner en marcha
- * todos los componentes y servicios de la aplicación.
+ * <p>Se encarga de iniciar el contexto de Spring Boot y poner en marcha todos los componentes y
+ * servicios de la aplicación.
  */
 @SpringBootApplication
 public class FuturjobApplication {

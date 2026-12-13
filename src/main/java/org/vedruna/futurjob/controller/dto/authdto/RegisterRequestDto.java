@@ -14,17 +14,13 @@ import lombok.NoArgsConstructor;
 /**
  * DTO que contiene los datos necesarios para registrar un nuevo usuario.
  *
- * Incluye el nombre de usuario, la contraseña y la dirección de correo
- * electrónico.
+ * <p>Incluye el nombre de usuario, la contraseña y la dirección de correo electrónico.
  */
 public class RegisterRequestDto {
 
-  @NotBlank
-  String username;
+  @NotBlank String username;
 
-  @NotBlank
-  String password;
+  @NotBlank String password;
 
-  @Email
-  String email;
+  @Email String email;
 }
