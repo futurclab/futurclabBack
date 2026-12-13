@@ -1,6 +1,7 @@
 package org.vedruna.futurjob.service.impl;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.function.Function;
 import javax.crypto.SecretKey;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.vedruna.futurjob.config.AuthProperties;
@@ -17,19 +19,26 @@ import org.vedruna.futurjob.persistance.model.UserEntity;
 import org.vedruna.futurjob.service.JwtService;
 
 /**
- * Servicio de implementación para la creación, firma, y validación de tokens JWT. Esta clase
- * utiliza la librería io.jsonwebtoken (JJWT) para manejar tanto los Access Tokens (corta duración)
+ * Servicio de implementación para la creación, firma, y validación de tokens
+ * JWT. Esta clase
+ * utiliza la librería io.jsonwebtoken (JJWT) para manejar tanto los Access
+ * Tokens (corta duración)
  * como los Refresh Tokens (larga duración).
  */
+@Slf4j
 @Service
 @AllArgsConstructor
 public class JwtServiceImpl implements JwtService {
 
-  /** Propiedades de autenticación: claves secretas y duración de los access y refresh tokens. */
+  /**
+   * Propiedades de autenticación: claves secretas y duración de los access y
+   * refresh tokens.
+   */
   private final AuthProperties authProperties;
 
   /**
-   * Convierte la clave secreta Base64 inyectada en un objeto SecretKey compatible con JJWT
+   * Convierte la clave secreta Base64 inyectada en un objeto SecretKey compatible
+   * con JJWT
    * (Keys.hmacShaKeyFor), listo para firmar y verificar tokens.
    *
    * @param secretKey La clave secreta en formato Base64.
@@ -43,13 +52,16 @@ public class JwtServiceImpl implements JwtService {
   }
 
   /**
-   * Método centralizado para la construcción de cualquier tipo de token JWT. Asigna claims, sujeto,
+   * Método centralizado para la construcción de cualquier tipo de token JWT.
+   * Asigna claims, sujeto,
    * fechas de emisión/expiración y la firma.
    *
-   * @param extraClaims Claims (datos adicionales) a incluir en el payload del token.
-   * @param user Los detalles del usuario, utilizado para establecer el 'Subject' (username).
+   * @param extraClaims    Claims (datos adicionales) a incluir en el payload del
+   *                       token.
+   * @param user           Los detalles del usuario, utilizado para establecer el
+   *                       'Subject' (username).
    * @param expirationTime El tiempo de vida del token en milisegundos.
-   * @param secretKey La clave secreta para la firma (Access o Refresh).
+   * @param secretKey      La clave secreta para la firma (Access o Refresh).
    * @return El token JWT como una cadena compacta (header.payload.signature).
    */
   private String buildToken(
@@ -70,32 +82,38 @@ public class JwtServiceImpl implements JwtService {
   }
 
   /**
-   * Genera el Access Token, el cual se utiliza para acceder a los recursos protegidos de la API.
-   * Este token contiene información relevante del usuario (ej. roles) y tiene una corta duración.
+   * Genera el Access Token, el cual se utiliza para acceder a los recursos
+   * protegidos de la API.
+   * Este token contiene información relevante del usuario (ej. roles) y tiene una
+   * corta duración.
    *
    * @param user La entidad de usuario que será el sujeto del token.
    * @return El Access Token JWT.
    */
   public String generateAccessToken(UserEntity user) {
+    log.info("Generando access token para el usuario '{}'", user.getUsername());
     // Se incluyen claims específicos (ej. email o roles) en el Access Token.
     return buildToken(
         Map.of(
             "email", user.getEmail()
-            // , se pueden añadir más atributos del usuario como los authorities...
-            ),
+        // , se pueden añadir más atributos del usuario como los authorities...
+        ),
         user,
         authProperties.getAccessTokenExpiration(),
         authProperties.getAccessTokenSecretKey());
   }
 
   /**
-   * Genera el Refresh Token, el cual se utiliza únicamente para solicitar un nuevo Access Token.
-   * Este token tiene una larga duración y generalmente no contiene claims detallados.
+   * Genera el Refresh Token, el cual se utiliza únicamente para solicitar un
+   * nuevo Access Token.
+   * Este token tiene una larga duración y generalmente no contiene claims
+   * detallados.
    *
    * @param user La entidad de usuario que será el sujeto del token.
    * @return El Refresh Token JWT.
    */
   public String generateRefreshToken(UserEntity user) {
+    log.info("Generando refresh token para el usuario '{}'", user.getUsername());
     // El Refresh Token se mantiene simple (pocos claims) para minimizar el riesgo.
     return buildToken(
         new HashMap<>(),
@@ -105,30 +123,39 @@ public class JwtServiceImpl implements JwtService {
   }
 
   /**
-   * Obtiene el payload completo (Claims) de un token después de verificar su firma y expiración.
+   * Obtiene el payload completo (Claims) de un token después de verificar su
+   * firma y expiración.
    * Este es el método que lanza excepciones si el token es inválido o expirado.
    *
-   * @param token El token JWT recibido (Access o Refresh).
+   * @param token     El token JWT recibido (Access o Refresh).
    * @param secretKey La clave secreta correspondiente al token.
    * @return El objeto Claims (payload).
    */
   private Claims getAllClaims(String token, String secretKey) {
-    return Jwts.parser()
-        // Provee la clave secreta para verificar la firma del token.
-        .verifyWith(getKey(secretKey))
-        .build()
-        // Parsea el token, verifica su firma y obtiene el payload.
-        .parseSignedClaims(token)
-        .getPayload();
+    try {
+      return Jwts.parser()
+          // Provee la clave secreta para verificar la firma del token.
+          .verifyWith(getKey(secretKey))
+          .build()
+          // Parsea el token, verifica su firma y obtiene el payload.
+          .parseSignedClaims(token)
+          .getPayload();
+    } catch (JwtException e) {
+      // Se registra el motivo (nunca el token) y se relanza la misma excepción.
+      log.warn("Token JWT rechazado: {}", e.getMessage());
+      throw e;
+    }
   }
 
   /**
-   * Método genérico para extraer un claim específico usando una función resolutora.
+   * Método genérico para extraer un claim específico usando una función
+   * resolutora.
    *
-   * @param token El token JWT.
-   * @param claimsResolver Función que define cómo extraer el valor (T) de los Claims.
-   * @param secretKey La clave secreta (Access o Refresh) a utilizar.
-   * @param <T> El tipo de dato del claim a retornar.
+   * @param token          El token JWT.
+   * @param claimsResolver Función que define cómo extraer el valor (T) de los
+   *                       Claims.
+   * @param secretKey      La clave secreta (Access o Refresh) a utilizar.
+   * @param <T>            El tipo de dato del claim a retornar.
    * @return El valor del claim extraído.
    */
   public <T> T getClaim(String token, Function<Claims, T> claimsResolver, String secretKey) {
@@ -139,16 +166,19 @@ public class JwtServiceImpl implements JwtService {
   }
 
   /**
-   * Obtiene el nombre de usuario (Subject) del Access Token. Lanza JwtException si el token es
+   * Obtiene el nombre de usuario (Subject) del Access Token. Lanza JwtException
+   * si el token es
    * inválido.
    */
   public String getUsernameFromAccessToken(String token) {
-    // Extrae el claim 'Subject' (Claims::getSubject) usando la clave de Access Token.
+    // Extrae el claim 'Subject' (Claims::getSubject) usando la clave de Access
+    // Token.
     return getClaim(token, Claims::getSubject, authProperties.getAccessTokenSecretKey());
   }
 
   /**
-   * Obtiene el tiempo de expiración (en segundos) configurado para el Access Token. Utilizado para
+   * Obtiene el tiempo de expiración (en segundos) configurado para el Access
+   * Token. Utilizado para
    * el campo 'expires_in' del DTO de respuesta.
    */
   public Long getAccessTokenExpiresIn() {
@@ -170,8 +200,9 @@ public class JwtServiceImpl implements JwtService {
   /**
    * Realiza la validación lógica final del Access Token.
    *
-   * @param token El Access Token JWT a validar.
-   * @param userDetails Los detalles del usuario cargados por el UserDetailsService.
+   * @param token       El Access Token JWT a validar.
+   * @param userDetails Los detalles del usuario cargados por el
+   *                    UserDetailsService.
    * @return true si el token pertenece al usuario y no ha expirado.
    */
   public boolean isAccessTokenValid(String token, UserDetails userDetails) {
@@ -179,26 +210,36 @@ public class JwtServiceImpl implements JwtService {
     final String username = getUsernameFromAccessToken(token);
 
     // 2. Verifica que el username coincida y que el token NO haya expirado.
-    return (username.equals(userDetails.getUsername()) && !isAccessTokenExpired(token));
+    boolean valid = username.equals(userDetails.getUsername()) && !isAccessTokenExpired(token);
+    if (!valid) {
+      log.warn("Access token no válido para el usuario '{}'", userDetails.getUsername());
+    }
+    return valid;
   }
 
   /**
-   * Obtiene el nombre de usuario (Subject) del Refresh Token. Lanza JwtException si el token es
+   * Obtiene el nombre de usuario (Subject) del Refresh Token. Lanza JwtException
+   * si el token es
    * inválido.
    */
   public String getUsernameFromRefreshToken(String token) {
-    // Extrae el claim 'Subject' (Claims::getSubject) usando la clave de Refresh Token.
+    // Extrae el claim 'Subject' (Claims::getSubject) usando la clave de Refresh
+    // Token.
     return getClaim(token, Claims::getSubject, authProperties.getRefreshTokenSecretKey());
   }
 
-  /** Obtiene el tiempo de expiración (en segundos) configurado para el Refresh Token. */
+  /**
+   * Obtiene el tiempo de expiración (en segundos) configurado para el Refresh
+   * Token.
+   */
   public Long getRefreshTokenExpiresIn() {
     return authProperties.getRefreshTokenExpiration() / 1000;
   }
 
   /** Obtiene la fecha de expiración ('exp') del Refresh Token. */
   private Date getRefreshTokenExpiration(String token) {
-    // Extrae el claim 'Expiration' (Claims::getExpiration) usando la clave de Refresh Token.
+    // Extrae el claim 'Expiration' (Claims::getExpiration) usando la clave de
+    // Refresh Token.
     return getClaim(token, Claims::getExpiration, authProperties.getRefreshTokenSecretKey());
   }
 
@@ -211,8 +252,9 @@ public class JwtServiceImpl implements JwtService {
   /**
    * Realiza la validación lógica final del Refresh Token.
    *
-   * @param token El Refresh Token JWT a validar.
-   * @param userDetails Los detalles del usuario cargados por el UserDetailsService.
+   * @param token       El Refresh Token JWT a validar.
+   * @param userDetails Los detalles del usuario cargados por el
+   *                    UserDetailsService.
    * @return true si el token pertenece al usuario y no ha expirado.
    */
   public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
@@ -220,6 +262,10 @@ public class JwtServiceImpl implements JwtService {
     final String username = getUsernameFromRefreshToken(token);
 
     // 2. Verifica que el username coincida y que el token NO haya expirado.
-    return (username.equals(userDetails.getUsername()) && !isRefreshTokenExpired(token));
+    boolean valid = username.equals(userDetails.getUsername()) && !isRefreshTokenExpired(token);
+    if (!valid) {
+      log.warn("Refresh token no válido para el usuario '{}'", userDetails.getUsername());
+    }
+    return valid;
   }
 }
