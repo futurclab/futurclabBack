@@ -1,6 +1,7 @@
 package org.vedruna.futurjob.controller.impl;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RestController;
 import org.vedruna.futurjob.controller.MainController;
@@ -10,14 +11,18 @@ import org.vedruna.futurjob.controller.dto.MainDto;
 @RestController
 public class MainControllerImpl implements MainController {
 
+  @Override
   public ResponseEntity<MainDto> index() {
     return ResponseEntity.ok(new MainDto("Hello world desde endpoint publico"));
   }
 
+  @Override
   public ResponseEntity<MainDto> privateIndex() {
     return ResponseEntity.ok(new MainDto("Hello world desde endpoint private"));
   }
 
+  @PreAuthorize("hasRole('ADMIN')")
+  @Override
   public ResponseEntity<MainDto> adminIndex() {
     return ResponseEntity.ok(new MainDto("Hello world desde endpoint protegido para admin"));
   }
