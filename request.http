@@ -1,0 +1,1248 @@
+### =====================================================================
+###  COLECCIÓN DE PETICIONES - FUTURJOB API
+###  Extensión de VS Code: "REST Client". Pulsa "Send Request" sobre cada petición.
+###
+###  CÓMO USARLA
+###  1. Arranca la API (http://localhost:8080) con la base de datos con el usuario "admin".
+###  2. Ejecuta de ARRIBA A ABAJO. Las peticiones con "# @name" guardan sus ids y tokens
+###     automáticamente y las siguientes los reutilizan: no hay que copiar nada a mano.
+###  3. Ejecuta al final la sección "LIMPIEZA" para borrar lo creado y poder repetir la prueba.
+###  Entre paréntesis se indica el código HTTP esperado.
+### =====================================================================
+
+@host = http://localhost:8080
+@token = {{loginAdmin.response.body.$.access_token}}
+@userToken = {{loginUser.response.body.$.access_token}}
+
+### =====================================================================
+###  1. AUTENTICACIÓN
+### =====================================================================
+
+### Registro de usuario (201). Si ya existe, da 409
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "joaquin",
+  "password": "Abcd1234",
+  "email": "joaquin@localhost.com"
+}
+
+### Registro con datos inválidos (400)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "",
+  "email": "no-es-un-email"
+}
+
+### Registro con username repetido (409)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "joaquin",
+  "password": "Abcd1234",
+  "email": "otro@localhost.com"
+}
+
+### Login de usuario normal (200)
+# @name loginUser
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "joaquin",
+  "password": "Abcd1234"
+}
+
+### Login de ADMIN (200). EJECÚTALO ANTES que el resto de secciones
+# @name loginAdmin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "AdminPruebas2026!"
+}
+
+### Login con contraseña incorrecta (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "joaquin",
+  "password": "contraseña-incorrecta"
+}
+
+### Renovar el access token con el refresh token del usuario (200)
+POST {{host}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{loginUser.response.body.$.refresh_token}}"
+}
+
+### Renovar con un refresh token inventado (401)
+POST {{host}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "token-inventado"
+}
+
+### Mis datos, con el token del usuario (200)
+GET {{host}}/api/v1/auth/me
+Authorization: Bearer {{userToken}}
+
+### Mis datos sin token (401/403)
+GET {{host}}/api/v1/auth/me
+
+### Cambiar contraseña con la actual incorrecta (400)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "contraseña-incorrecta",
+  "newPassword": "NuevaClave1234"
+}
+
+### Cambiar contraseña con la nueva demasiado corta (400)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "corta"
+}
+
+### Cambiar contraseña sin token (401/403)
+PUT {{host}}/api/v1/auth/change-password
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "NuevaClave1234"
+}
+
+### Cambiar contraseña correctamente (204)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Abcd1234",
+  "newPassword": "NuevaClave1234"
+}
+
+### Volver a la contraseña original, para poder repetir la colección (204)
+PUT {{host}}/api/v1/auth/change-password
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "NuevaClave1234",
+  "newPassword": "Abcd1234"
+}
+
+### Bloqueo por intentos fallidos: registrar un usuario de prueba (201; 409 si ya existe)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "Abcd1234",
+  "email": "bloqueotest@example.com"
+}
+
+### Intento fallido 1 de 3 (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-1"
+}
+
+### Intento fallido 2 de 3 (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-2"
+}
+
+### Intento fallido 3 de 3: la cuenta queda bloqueada (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "mala-3"
+}
+
+### Con la contraseña CORRECTA ya no deja entrar: cuenta bloqueada (401)
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "bloqueotest",
+  "password": "Abcd1234"
+}
+
+### =====================================================================
+###  2. ROLES (solo ADMIN)
+### =====================================================================
+
+### Listar roles (200)
+GET {{host}}/api/v1/roles
+Authorization: Bearer {{token}}
+
+### Crear rol (201). Se usará para los usuarios de prueba
+# @name createRol
+POST {{host}}/api/v1/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "rolName": "TESTROL"
+}
+
+### Rol por id (200)
+GET {{host}}/api/v1/roles/{{createRol.response.body.$.rolId}}
+Authorization: Bearer {{token}}
+
+### Crear rol repetido (409)
+POST {{host}}/api/v1/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "rolName": "TESTROL"
+}
+
+### Crear rol inválido (400)
+POST {{host}}/api/v1/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "rolName": ""
+}
+
+### Editar rol (200)
+PUT {{host}}/api/v1/roles/{{createRol.response.body.$.rolId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "rolName": "TESTROL2"
+}
+
+### Rol inexistente (404)
+GET {{host}}/api/v1/roles/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  3. CENTROS (lectura: cualquier usuario logueado; escritura: ADMIN)
+### =====================================================================
+
+### Listar centros (200)
+GET {{host}}/api/v1/centers
+Authorization: Bearer {{token}}
+
+### Crear centro (201)
+# @name createCenter
+POST {{host}}/api/v1/centers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vedruna Sevilla",
+  "city": "Sevilla",
+  "contactEmail": "info@vedruna.es"
+}
+
+### Centro por id (200)
+GET {{host}}/api/v1/centers/{{createCenter.response.body.$.centerId}}
+Authorization: Bearer {{token}}
+
+### Crear centro con datos inválidos (400)
+POST {{host}}/api/v1/centers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "city": "Sevilla",
+  "contactEmail": "no-es-un-email"
+}
+
+### Crear centro con nombre repetido (409)
+POST {{host}}/api/v1/centers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vedruna Sevilla",
+  "city": "Sevilla",
+  "contactEmail": "info@vedruna.es"
+}
+
+### Editar centro (200)
+PUT {{host}}/api/v1/centers/{{createCenter.response.body.$.centerId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vedruna Sevilla Norte",
+  "city": "Sevilla",
+  "contactEmail": "info@vedruna.es"
+}
+
+### Centro inexistente (404)
+GET {{host}}/api/v1/centers/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  4. RAMAS (lectura: cualquier usuario logueado; escritura: ADMIN)
+### =====================================================================
+
+### Listar ramas (200)
+GET {{host}}/api/v1/branches
+Authorization: Bearer {{token}}
+
+### Crear rama (201)
+# @name createBranch
+POST {{host}}/api/v1/branches
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Informática y comunicaciones"
+}
+
+### Rama por id (200)
+GET {{host}}/api/v1/branches/{{createBranch.response.body.$.branchId}}
+Authorization: Bearer {{token}}
+
+### Crear rama repetida (409)
+POST {{host}}/api/v1/branches
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Informática y comunicaciones"
+}
+
+### Crear rama inválida (400)
+POST {{host}}/api/v1/branches
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### Editar rama (200)
+PUT {{host}}/api/v1/branches/{{createBranch.response.body.$.branchId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Informática y comunicaciones (editada)"
+}
+
+### Rama inexistente (404)
+GET {{host}}/api/v1/branches/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  5. HABILIDADES (lectura: cualquier usuario logueado; escritura: ADMIN)
+### =====================================================================
+
+### Listar habilidades (200)
+GET {{host}}/api/v1/skills
+Authorization: Bearer {{token}}
+
+### Crear habilidad (201)
+# @name createSkill
+POST {{host}}/api/v1/skills
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Trabajo en equipo"
+}
+
+### Habilidad por id (200)
+GET {{host}}/api/v1/skills/{{createSkill.response.body.$.skillId}}
+Authorization: Bearer {{token}}
+
+### Crear habilidad repetida (409)
+POST {{host}}/api/v1/skills
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Trabajo en equipo"
+}
+
+### Crear habilidad inválida (400)
+POST {{host}}/api/v1/skills
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### Editar habilidad (200)
+PUT {{host}}/api/v1/skills/{{createSkill.response.body.$.skillId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Trabajo en equipo (editada)"
+}
+
+### Habilidad inexistente (404)
+GET {{host}}/api/v1/skills/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  6. CICLOS (necesitan una rama; lectura: cualquier usuario; escritura: ADMIN)
+### =====================================================================
+
+### Listar ciclos (200)
+GET {{host}}/api/v1/cycles
+Authorization: Bearer {{token}}
+
+### Crear ciclo (201)
+# @name createCycle
+POST {{host}}/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Desarrollo de Aplicaciones Web",
+  "branchId": {{createBranch.response.body.$.branchId}}
+}
+
+### Ciclo por id (200)
+GET {{host}}/api/v1/cycles/{{createCycle.response.body.$.cycleId}}
+Authorization: Bearer {{token}}
+
+### Crear ciclo con rama inexistente (404)
+POST {{host}}/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ciclo huérfano",
+  "branchId": 99999
+}
+
+### Crear ciclo sin rama (400)
+POST {{host}}/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ciclo sin rama"
+}
+
+### Crear ciclo repetido (409)
+POST {{host}}/api/v1/cycles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Desarrollo de Aplicaciones Web",
+  "branchId": {{createBranch.response.body.$.branchId}}
+}
+
+### Editar ciclo (200)
+PUT {{host}}/api/v1/cycles/{{createCycle.response.body.$.cycleId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Desarrollo de Aplicaciones Web (editado)",
+  "branchId": {{createBranch.response.body.$.branchId}}
+}
+
+### Ciclo inexistente (404)
+GET {{host}}/api/v1/cycles/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  7. USUARIOS (solo ADMIN). La respuesta nunca incluye la contraseña
+### =====================================================================
+
+### Listar usuarios (200)
+GET {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+
+### Crear usuario para el perfil de estudiante (201)
+# @name createUserStudent
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "ana_estudiante",
+  "email": "ana@example.com",
+  "password": "Password123",
+  "rolId": {{createRol.response.body.$.rolId}}
+}
+
+### Crear usuario para el perfil de empresa (201)
+# @name createUserCompany
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "acme_empresa",
+  "email": "acme@example.com",
+  "password": "Password123",
+  "rolId": {{createRol.response.body.$.rolId}}
+}
+
+### Crear usuario para el perfil de administrador (201)
+# @name createUserAdminProfile
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "laura_admin",
+  "email": "laura@example.com",
+  "password": "Password123",
+  "rolId": {{createRol.response.body.$.rolId}}
+}
+
+### Usuario por id (200)
+GET {{host}}/api/v1/users/{{createUserStudent.response.body.$.userId}}
+Authorization: Bearer {{token}}
+
+### Crear usuario con datos inválidos: sin nombre, email malo, contraseña corta (400)
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "",
+  "email": "no-es-un-email",
+  "password": "123",
+  "rolId": null
+}
+
+### Crear usuario con username repetido (409)
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "ana_estudiante",
+  "email": "otro-email@example.com",
+  "password": "Password123",
+  "rolId": {{createRol.response.body.$.rolId}}
+}
+
+### Crear usuario con rol inexistente (404)
+POST {{host}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "sin_rol",
+  "email": "sinrol@example.com",
+  "password": "Password123",
+  "rolId": 99999
+}
+
+### Editar usuario sin cambiar la contraseña (200)
+PUT {{host}}/api/v1/users/{{createUserStudent.response.body.$.userId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "ana_estudiante",
+  "email": "ana@example.com",
+  "rolId": {{createRol.response.body.$.rolId}},
+  "isLocked": false,
+  "isEnabled": true,
+  "accountExpirationDate": "2030-12-31",
+  "credentialsExpirationDate": "2029-12-31"
+}
+
+### Editar usuario cambiando la contraseña (200)
+PUT {{host}}/api/v1/users/{{createUserStudent.response.body.$.userId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "ana_estudiante",
+  "email": "ana@example.com",
+  "password": "NuevaPassword123",
+  "rolId": {{createRol.response.body.$.rolId}},
+  "isLocked": false,
+  "isEnabled": true,
+  "accountExpirationDate": "2030-12-31",
+  "credentialsExpirationDate": "2029-12-31"
+}
+
+### Usuario inexistente (404)
+GET {{host}}/api/v1/users/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  8. PERFILES DE ESTUDIANTE (solo ADMIN)
+### =====================================================================
+
+### Listar perfiles de estudiante (200)
+GET {{host}}/api/v1/student-profiles
+Authorization: Bearer {{token}}
+
+### Crear perfil de estudiante (201)
+# @name createStudent
+POST {{host}}/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "surname": "Pérez",
+  "cvFile": "cv-ana.pdf",
+  "city": "Sevilla",
+  "availability": "Mañanas",
+  "presentation": "Estudiante de DAW buscando prácticas",
+  "userId": {{createUserStudent.response.body.$.userId}},
+  "cycleId": {{createCycle.response.body.$.cycleId}},
+  "centerId": {{createCenter.response.body.$.centerId}},
+  "skillIds": [{{createSkill.response.body.$.skillId}}]
+}
+
+### Perfil de estudiante por id (200)
+GET {{host}}/api/v1/student-profiles/{{createStudent.response.body.$.studentProfileId}}
+Authorization: Bearer {{token}}
+
+### Crear otro perfil para el mismo usuario (409)
+POST {{host}}/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "surname": "Pérez",
+  "cvFile": "cv-ana.pdf",
+  "city": "Sevilla",
+  "availability": "Mañanas",
+  "presentation": "Segundo perfil del mismo usuario",
+  "userId": {{createUserStudent.response.body.$.userId}},
+  "cycleId": {{createCycle.response.body.$.cycleId}},
+  "centerId": {{createCenter.response.body.$.centerId}},
+  "skillIds": []
+}
+
+### Crear perfil con un ciclo inexistente (404)
+POST {{host}}/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Luis",
+  "surname": "Gómez",
+  "cvFile": "cv-luis.pdf",
+  "city": "Sevilla",
+  "availability": "Tardes",
+  "presentation": "Perfil con ciclo que no existe",
+  "userId": {{createUserCompany.response.body.$.userId}},
+  "cycleId": 99999,
+  "centerId": {{createCenter.response.body.$.centerId}},
+  "skillIds": []
+}
+
+### Crear perfil con datos inválidos (400)
+POST {{host}}/api/v1/student-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "userId": null
+}
+
+### Editar perfil de estudiante (200)
+PUT {{host}}/api/v1/student-profiles/{{createStudent.response.body.$.studentProfileId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana María",
+  "surname": "Pérez",
+  "cvFile": "cv-ana.pdf",
+  "city": "Sevilla",
+  "availability": "Tardes",
+  "presentation": "Estudiante de DAW buscando prácticas",
+  "userId": {{createUserStudent.response.body.$.userId}},
+  "cycleId": {{createCycle.response.body.$.cycleId}},
+  "centerId": {{createCenter.response.body.$.centerId}},
+  "skillIds": [{{createSkill.response.body.$.skillId}}]
+}
+
+### Perfil de estudiante inexistente (404)
+GET {{host}}/api/v1/student-profiles/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  9. PERFILES DE EMPRESA (solo ADMIN)
+### =====================================================================
+
+### Listar perfiles de empresa (200)
+GET {{host}}/api/v1/company-profiles
+Authorization: Bearer {{token}}
+
+### Crear perfil de empresa (201)
+# @name createCompany
+POST {{host}}/api/v1/company-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Acme Software",
+  "sector": "Tecnología",
+  "website": "https://acme.example.com",
+  "city": "Sevilla",
+  "description": "Empresa de desarrollo de software",
+  "cif": "A12345678",
+  "phone": "600000000",
+  "address": "Calle Sol 1",
+  "userId": {{createUserCompany.response.body.$.userId}}
+}
+
+### Perfil de empresa por id (200)
+GET {{host}}/api/v1/company-profiles/{{createCompany.response.body.$.companyProfileId}}
+Authorization: Bearer {{token}}
+
+### Crear empresa con el mismo nombre, CIF, web, teléfono o usuario (409)
+POST {{host}}/api/v1/company-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Acme Software",
+  "sector": "Tecnología",
+  "website": "https://otra.example.com",
+  "city": "Sevilla",
+  "description": "Nombre repetido",
+  "cif": "B87654321",
+  "phone": "611111111",
+  "address": "Calle Luna 2",
+  "userId": {{createUserAdminProfile.response.body.$.userId}}
+}
+
+### Crear empresa con usuario inexistente (404)
+POST {{host}}/api/v1/company-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Empresa fantasma",
+  "sector": "Tecnología",
+  "website": "https://fantasma.example.com",
+  "city": "Sevilla",
+  "description": "Sin usuario",
+  "cif": "C11111111",
+  "phone": "622222222",
+  "address": "Calle Mar 3",
+  "userId": 99999
+}
+
+### Crear empresa con datos inválidos (400)
+POST {{host}}/api/v1/company-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "userId": null
+}
+
+### Editar perfil de empresa (200)
+PUT {{host}}/api/v1/company-profiles/{{createCompany.response.body.$.companyProfileId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Acme Software SL",
+  "sector": "Tecnología",
+  "website": "https://acme.example.com",
+  "city": "Sevilla",
+  "description": "Empresa de desarrollo de software",
+  "cif": "A12345678",
+  "phone": "600000000",
+  "address": "Calle Sol 1",
+  "userId": {{createUserCompany.response.body.$.userId}}
+}
+
+### Perfil de empresa inexistente (404)
+GET {{host}}/api/v1/company-profiles/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  10. PERFILES DE ADMINISTRADOR (solo ADMIN)
+### =====================================================================
+
+### Listar perfiles de administrador (200)
+GET {{host}}/api/v1/admin-profiles
+Authorization: Bearer {{token}}
+
+### Crear perfil de administrador (201)
+# @name createAdminProfile
+POST {{host}}/api/v1/admin-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Laura",
+  "surname": "García",
+  "userId": {{createUserAdminProfile.response.body.$.userId}}
+}
+
+### Perfil de administrador por id (200)
+GET {{host}}/api/v1/admin-profiles/{{createAdminProfile.response.body.$.adminProfileId}}
+Authorization: Bearer {{token}}
+
+### Crear otro perfil para el mismo usuario (409)
+POST {{host}}/api/v1/admin-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Laura",
+  "surname": "García",
+  "userId": {{createUserAdminProfile.response.body.$.userId}}
+}
+
+### Crear perfil con usuario inexistente (404)
+POST {{host}}/api/v1/admin-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Pedro",
+  "surname": "López",
+  "userId": 99999
+}
+
+### Crear perfil con datos inválidos (400)
+POST {{host}}/api/v1/admin-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "userId": null
+}
+
+### Editar perfil de administrador (200)
+PUT {{host}}/api/v1/admin-profiles/{{createAdminProfile.response.body.$.adminProfileId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Laura María",
+  "surname": "García",
+  "userId": {{createUserAdminProfile.response.body.$.userId}}
+}
+
+### Perfil de administrador inexistente (404)
+GET {{host}}/api/v1/admin-profiles/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  11. OFERTAS (lectura: cualquier usuario logueado; escritura: ADMIN)
+### =====================================================================
+
+### Listar ofertas (200)
+GET {{host}}/api/v1/offers
+Authorization: Bearer {{token}}
+
+### Crear oferta (201)
+# @name createOffer
+POST {{host}}/api/v1/offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Prácticas de desarrollo web",
+  "description": "Prácticas en una empresa de software",
+  "tasks": "Desarrollo de APIs REST",
+  "requirements": "Conocimientos de Java y Spring",
+  "city": "Sevilla",
+  "paid": true,
+  "publicationDate": "2026-01-15",
+  "schedule": "Mañanas",
+  "status": "ABIERTA",
+  "moderationStatus": "APROBADA",
+  "salary": 500.00,
+  "branchId": {{createBranch.response.body.$.branchId}},
+  "companyId": {{createCompany.response.body.$.companyProfileId}}
+}
+
+### Oferta por id (200)
+GET {{host}}/api/v1/offers/{{createOffer.response.body.$.offerId}}
+Authorization: Bearer {{token}}
+
+### Crear oferta con rama o empresa inexistente (404)
+POST {{host}}/api/v1/offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Oferta sin empresa",
+  "description": "Descripción",
+  "tasks": "Tareas",
+  "requirements": "Requisitos",
+  "city": "Sevilla",
+  "paid": false,
+  "publicationDate": "2026-01-15",
+  "schedule": "Tardes",
+  "status": "ABIERTA",
+  "moderationStatus": "PENDIENTE",
+  "branchId": {{createBranch.response.body.$.branchId}},
+  "companyId": 99999
+}
+
+### Crear oferta con datos inválidos (400)
+POST {{host}}/api/v1/offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "paid": null
+}
+
+### Editar oferta (200)
+PUT {{host}}/api/v1/offers/{{createOffer.response.body.$.offerId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Prácticas de desarrollo web (editada)",
+  "description": "Prácticas en una empresa de software",
+  "tasks": "Desarrollo de APIs REST",
+  "requirements": "Conocimientos de Java y Spring",
+  "city": "Sevilla",
+  "paid": true,
+  "publicationDate": "2026-01-15",
+  "schedule": "Tardes",
+  "status": "ABIERTA",
+  "moderationStatus": "APROBADA",
+  "salary": 600.00,
+  "branchId": {{createBranch.response.body.$.branchId}},
+  "companyId": {{createCompany.response.body.$.companyProfileId}}
+}
+
+### Oferta inexistente (404)
+GET {{host}}/api/v1/offers/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  12. SOLICITUDES (solo ADMIN)
+### =====================================================================
+
+### Listar solicitudes (200)
+GET {{host}}/api/v1/applications
+Authorization: Bearer {{token}}
+
+### Crear solicitud (201)
+# @name createApplication
+POST {{host}}/api/v1/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "applicationDate": "2026-02-01",
+  "status": "PENDIENTE",
+  "message": "Me interesa mucho esta oferta",
+  "offerId": {{createOffer.response.body.$.offerId}},
+  "studentId": {{createStudent.response.body.$.studentProfileId}}
+}
+
+### Solicitud por id (200)
+GET {{host}}/api/v1/applications/{{createApplication.response.body.$.applicationId}}
+Authorization: Bearer {{token}}
+
+### Solicitar la misma oferta dos veces con el mismo estudiante (409)
+POST {{host}}/api/v1/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "applicationDate": "2026-02-02",
+  "status": "PENDIENTE",
+  "message": "Segunda solicitud a la misma oferta",
+  "offerId": {{createOffer.response.body.$.offerId}},
+  "studentId": {{createStudent.response.body.$.studentProfileId}}
+}
+
+### Crear solicitud con oferta inexistente (404)
+POST {{host}}/api/v1/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "applicationDate": "2026-02-01",
+  "status": "PENDIENTE",
+  "message": "Oferta que no existe",
+  "offerId": 99999,
+  "studentId": {{createStudent.response.body.$.studentProfileId}}
+}
+
+### Crear solicitud con datos inválidos (400)
+POST {{host}}/api/v1/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "",
+  "offerId": null
+}
+
+### Editar solicitud (200)
+PUT {{host}}/api/v1/applications/{{createApplication.response.body.$.applicationId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "applicationDate": "2026-02-01",
+  "status": "ACEPTADA",
+  "message": "Me interesa mucho esta oferta",
+  "offerId": {{createOffer.response.body.$.offerId}},
+  "studentId": {{createStudent.response.body.$.studentProfileId}}
+}
+
+### Solicitud inexistente (404)
+GET {{host}}/api/v1/applications/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  13. PERMISOS: un usuario normal NO puede escribir ni ver datos de admin
+### =====================================================================
+
+### Usuario normal crea un centro (403)
+POST {{host}}/api/v1/centers
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "name": "Centro no autorizado",
+  "city": "Sevilla",
+  "contactEmail": "no@example.com"
+}
+
+### Usuario normal lista usuarios (403)
+GET {{host}}/api/v1/users
+Authorization: Bearer {{userToken}}
+
+### Usuario normal lista roles (403)
+GET {{host}}/api/v1/roles
+Authorization: Bearer {{userToken}}
+
+### Usuario normal lista ofertas (200, la lectura está abierta a cualquier usuario logueado)
+GET {{host}}/api/v1/offers
+Authorization: Bearer {{userToken}}
+
+### Sin token (401/403)
+GET {{host}}/api/v1/centers
+
+### =====================================================================
+###  14. OBSERVABILIDAD Y DOCUMENTACIÓN
+### =====================================================================
+
+### Actuator health: público (200)
+GET {{host}}/actuator/health
+
+### Actuator info: público (200)
+GET {{host}}/actuator/info
+
+### Actuator metrics sin token (401/403)
+GET {{host}}/actuator/metrics
+
+### Actuator metrics con token ADMIN (200)
+GET {{host}}/actuator/metrics
+Authorization: Bearer {{token}}
+
+### Actuator env: ya no está expuesto (404)
+GET {{host}}/actuator/env
+Authorization: Bearer {{token}}
+
+### Documentación OpenAPI en JSON: pública (200)
+GET {{host}}/v3/api-docs
+
+### Interfaz Swagger: abre en el navegador http://localhost:8080/swagger-ui/index.html
+
+### =====================================================================
+###  15. LIMPIEZA: borra lo creado, en orden inverso a sus dependencias
+###  (ejecútala entera de arriba abajo; después puedes repetir toda la prueba)
+### =====================================================================
+
+### Borrar solicitud (204)
+DELETE {{host}}/api/v1/applications/{{createApplication.response.body.$.applicationId}}
+Authorization: Bearer {{token}}
+
+### Borrar solicitud ya borrada (404)
+DELETE {{host}}/api/v1/applications/{{createApplication.response.body.$.applicationId}}
+Authorization: Bearer {{token}}
+
+### Borrar oferta (204)
+DELETE {{host}}/api/v1/offers/{{createOffer.response.body.$.offerId}}
+Authorization: Bearer {{token}}
+
+### Borrar perfil de estudiante (204)
+DELETE {{host}}/api/v1/student-profiles/{{createStudent.response.body.$.studentProfileId}}
+Authorization: Bearer {{token}}
+
+### Borrar perfil de empresa (204)
+DELETE {{host}}/api/v1/company-profiles/{{createCompany.response.body.$.companyProfileId}}
+Authorization: Bearer {{token}}
+
+### Borrar perfil de administrador (204)
+DELETE {{host}}/api/v1/admin-profiles/{{createAdminProfile.response.body.$.adminProfileId}}
+Authorization: Bearer {{token}}
+
+### Borrar usuario del perfil de estudiante (204)
+DELETE {{host}}/api/v1/users/{{createUserStudent.response.body.$.userId}}
+Authorization: Bearer {{token}}
+
+### Borrar usuario del perfil de empresa (204)
+DELETE {{host}}/api/v1/users/{{createUserCompany.response.body.$.userId}}
+Authorization: Bearer {{token}}
+
+### Borrar usuario del perfil de administrador (204)
+DELETE {{host}}/api/v1/users/{{createUserAdminProfile.response.body.$.userId}}
+Authorization: Bearer {{token}}
+
+### Borrar ciclo (204)
+DELETE {{host}}/api/v1/cycles/{{createCycle.response.body.$.cycleId}}
+Authorization: Bearer {{token}}
+
+### Borrar rama (204)
+DELETE {{host}}/api/v1/branches/{{createBranch.response.body.$.branchId}}
+Authorization: Bearer {{token}}
+
+### Borrar habilidad (204)
+DELETE {{host}}/api/v1/skills/{{createSkill.response.body.$.skillId}}
+Authorization: Bearer {{token}}
+
+### Borrar centro (204)
+DELETE {{host}}/api/v1/centers/{{createCenter.response.body.$.centerId}}
+Authorization: Bearer {{token}}
+
+### Borrar rol de prueba (204)
+DELETE {{host}}/api/v1/roles/{{createRol.response.body.$.rolId}}
+Authorization: Bearer {{token}}
+
+### Borrar un id que no existe (404)
+DELETE {{host}}/api/v1/centers/99999
+Authorization: Bearer {{token}}
+
+### =====================================================================
+###  LÓGICA DE NEGOCIO: ofertas abiertas, postularse y responder solicitudes
+###  Requisitos: un usuario con perfil de estudiante (token en {{userToken}}) y una
+###  empresa dueña de la oferta. Cambia los ids por los de tu base de datos.
+### =====================================================================
+
+### Ofertas abiertas y aprobadas, para la página de ofertas (200)
+GET {{host}}/api/v1/offers/open
+Authorization: Bearer {{userToken}}
+
+### Postularse a una oferta como el estudiante del token (201)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Me gustaría hacer las prácticas en vuestra empresa"
+}
+
+### Postularse otra vez a la misma oferta (409)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Segundo intento"
+}
+
+### Postularse a una oferta que no existe (404)
+POST {{host}}/api/v1/offers/99999/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": "Oferta inexistente"
+}
+
+### Postularse con el mensaje vacío (400)
+POST {{host}}/api/v1/offers/1/apply
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "message": ""
+}
+
+### Postularse sin token (401/403)
+POST {{host}}/api/v1/offers/1/apply
+Content-Type: application/json
+
+{
+  "message": "Sin sesión"
+}
+
+### El admin acepta una solicitud pendiente (200). Cambia el 1 por el id de la solicitud
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "ACEPTADA"
+}
+
+### Responder otra vez la misma solicitud (409)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "RECHAZADA"
+}
+
+### Estado no válido (400)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PENDIENTE"
+}
+
+### Un usuario que no es la empresa dueña intenta responder (403)
+PUT {{host}}/api/v1/applications/1/status
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "status": "ACEPTADA"
+}

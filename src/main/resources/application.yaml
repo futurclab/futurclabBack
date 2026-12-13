@@ -1,0 +1,68 @@
+
+spring:
+  application:
+    name: futurjob
+
+  # Carga las variables de entorno desde .env
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    # Conexión a Azure MySQL
+    url: ${DB_URL:jdbc:mysql://localhost:3306/futurclab?sslMode=REQUIRED&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Hibernate solo valida el esquema, no lo modifica
+      ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+    show-sql: false
+    open-in-view: false
+
+springdoc:
+  writer-with-order-by-keys: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server:
+          requests: true
+
+  tracing:
+    sampling:
+      probability: 1.0
+
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+auth:
+  access-token-secret-key: ${JWT_ACCESS_SECRET}
+  access-token-expiration: ${JWT_ACCESS_EXPIRATION:3600000}
+  refresh-token-secret-key: ${JWT_REFRESH_SECRET}
+  refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
