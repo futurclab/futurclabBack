@@ -39,23 +39,19 @@ class StudentProfileControllerImplTest {
 
   @Test
   void getAll_returns200WithDtos() {
-    List<StudentProfileEntity> entities = List.of(new StudentProfileEntity());
     List<StudentProfileDto> dtos = List.of(new StudentProfileDto());
-    when(service.getAllStudentProfiles()).thenReturn(entities);
-    when(converter.toDtoList(entities)).thenReturn(dtos);
+    when(service.getAllStudentProfiles()).thenReturn(dtos);
 
     ResponseEntity<List<StudentProfileDto>> response = controller.getAll();
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(dtos, response.getBody());
+    assertSame(dtos, response.getBody());
   }
 
   @Test
   void getById_returns200WithDto() {
-    StudentProfileEntity entity = new StudentProfileEntity();
     StudentProfileDto dto = new StudentProfileDto();
-    when(service.getStudentProfileById(1)).thenReturn(entity);
-    when(converter.toDto(entity)).thenReturn(dto);
+    when(service.getStudentProfileById(1)).thenReturn(dto);
 
     ResponseEntity<StudentProfileDto> response = controller.getById(1);
 
@@ -67,11 +63,10 @@ class StudentProfileControllerImplTest {
   void create_returns201WithCreatedDto() {
     StudentProfileDto input = inputDto();
     StudentProfileEntity toSave = new StudentProfileEntity();
-    StudentProfileEntity saved = new StudentProfileEntity();
     StudentProfileDto output = new StudentProfileDto();
+
     when(converter.toEntity(input)).thenReturn(toSave);
-    when(service.createStudentProfile(toSave, 1, 2, 3, Set.of(4))).thenReturn(saved);
-    when(converter.toDto(saved)).thenReturn(output);
+    when(service.createStudentProfile(toSave, 1, 2, 3, Set.of(4))).thenReturn(output);
 
     ResponseEntity<StudentProfileDto> response = controller.create(input);
 
@@ -83,11 +78,10 @@ class StudentProfileControllerImplTest {
   void update_returns200WithUpdatedDto() {
     StudentProfileDto input = inputDto();
     StudentProfileEntity incoming = new StudentProfileEntity();
-    StudentProfileEntity updated = new StudentProfileEntity();
     StudentProfileDto output = new StudentProfileDto();
+
     when(converter.toEntity(input)).thenReturn(incoming);
-    when(service.updateStudentProfile(10, incoming, 1, 2, 3, Set.of(4))).thenReturn(updated);
-    when(converter.toDto(updated)).thenReturn(output);
+    when(service.updateStudentProfile(10, incoming, 1, 2, 3, Set.of(4))).thenReturn(output);
 
     ResponseEntity<StudentProfileDto> response = controller.update(10, input);
 

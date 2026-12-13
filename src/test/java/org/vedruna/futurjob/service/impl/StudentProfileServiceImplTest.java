@@ -17,6 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.vedruna.futurjob.controller.converter.StudentProfileConverter;
+import org.vedruna.futurjob.controller.dto.StudentProfileDto;
 import org.vedruna.futurjob.persistance.exception.DuplicateResourceException;
 import org.vedruna.futurjob.persistance.exception.ResourceNotFoundException;
 import org.vedruna.futurjob.persistance.model.CenterEntity;
@@ -43,6 +45,8 @@ class StudentProfileServiceImplTest {
 
   @Mock private SkillRepository skillRepository;
 
+  @Mock private StudentProfileConverter converter;
+
   @InjectMocks private StudentProfileServiceImpl service;
 
   private void stubUserCycleCenter() {
@@ -52,19 +56,25 @@ class StudentProfileServiceImplTest {
   }
 
   @Test
-  void getAll_returnsAllEntities() {
-    List<StudentProfileEntity> expected = List.of(new StudentProfileEntity());
-    when(repository.findAll()).thenReturn(expected);
+  void getAll_returnsAllDtos() {
+    List<StudentProfileEntity> entities = List.of(new StudentProfileEntity());
+    List<StudentProfileDto> expected = List.of(new StudentProfileDto());
+
+    when(repository.findAll()).thenReturn(entities);
+    when(converter.toDtoList(entities)).thenReturn(expected);
 
     assertEquals(expected, service.getAllStudentProfiles());
   }
 
   @Test
-  void getById_returnsEntityWhenFound() {
+  void getById_returnsDtoWhenFound() {
     StudentProfileEntity entity = new StudentProfileEntity();
-    when(repository.findById(1)).thenReturn(Optional.of(entity));
+    StudentProfileDto expected = new StudentProfileDto();
 
-    assertSame(entity, service.getStudentProfileById(1));
+    when(repository.findById(1)).thenReturn(Optional.of(entity));
+    when(converter.toDto(entity)).thenReturn(expected);
+
+    assertSame(expected, service.getStudentProfileById(1));
   }
 
   @Test
@@ -77,24 +87,29 @@ class StudentProfileServiceImplTest {
   @Test
   void create_assignsRelationsAndSkillsAndSaves() {
     StudentProfileEntity profile = new StudentProfileEntity();
+    StudentProfileDto expected = new StudentProfileDto();
+
     stubUserCycleCenter();
     when(skillRepository.findAllById(Set.of(4, 5)))
         .thenReturn(List.of(new SkillEntity(), new SkillEntity()));
     when(repository.save(profile)).thenReturn(profile);
+    when(converter.toDto(profile)).thenReturn(expected);
 
-    StudentProfileEntity result = service.createStudentProfile(profile, 1, 2, 3, Set.of(4, 5));
+    StudentProfileDto result = service.createStudentProfile(profile, 1, 2, 3, Set.of(4, 5));
 
-    assertSame(profile, result);
+    assertSame(expected, result);
     assertTrue(profile.getUser() != null);
     assertTrue(profile.getCycle() != null);
     assertTrue(profile.getCenter() != null);
     assertEquals(2, profile.getSkills().size());
     verify(repository).save(profile);
+    verify(converter).toDto(profile);
   }
 
   @Test
   void create_withoutSkills_leavesSkillsEmpty() {
     StudentProfileEntity profile = new StudentProfileEntity();
+
     stubUserCycleCenter();
     when(repository.save(profile)).thenReturn(profile);
 
@@ -165,6 +180,7 @@ class StudentProfileServiceImplTest {
     StudentProfileEntity existing = new StudentProfileEntity();
     existing.setStudentProfileId(10);
     existing.setName("Old");
+
     StudentProfileEntity incoming = new StudentProfileEntity();
     incoming.setName("New");
     incoming.setSurname("Surname");
@@ -172,14 +188,18 @@ class StudentProfileServiceImplTest {
     incoming.setCity("Sevilla");
     incoming.setAvailability("Mañanas");
     incoming.setPresentation("Hola");
+
+    StudentProfileDto expected = new StudentProfileDto();
+
     when(repository.findById(10)).thenReturn(Optional.of(existing));
     when(repository.findByUserUserId(1)).thenReturn(Optional.of(existing));
     stubUserCycleCenter();
     when(repository.save(existing)).thenReturn(existing);
+    when(converter.toDto(existing)).thenReturn(expected);
 
-    StudentProfileEntity result = service.updateStudentProfile(10, incoming, 1, 2, 3, null);
+    StudentProfileDto result = service.updateStudentProfile(10, incoming, 1, 2, 3, null);
 
-    assertSame(existing, result);
+    assertSame(expected, result);
     assertEquals("New", existing.getName());
     assertEquals("Surname", existing.getSurname());
     assertEquals("cv.pdf", existing.getCvFile());
@@ -187,6 +207,7 @@ class StudentProfileServiceImplTest {
     assertEquals("Mañanas", existing.getAvailability());
     assertEquals("Hola", existing.getPresentation());
     verify(repository).save(existing);
+    verify(converter).toDto(existing);
   }
 
   @Test
@@ -203,8 +224,10 @@ class StudentProfileServiceImplTest {
   void update_throwsWhenUserBelongsToAnotherProfile() {
     StudentProfileEntity existing = new StudentProfileEntity();
     existing.setStudentProfileId(10);
+
     StudentProfileEntity other = new StudentProfileEntity();
     other.setStudentProfileId(99);
+
     when(repository.findById(10)).thenReturn(Optional.of(existing));
     when(repository.findByUserUserId(1)).thenReturn(Optional.of(other));
 

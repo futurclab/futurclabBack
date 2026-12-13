@@ -2,7 +2,7 @@ package org.vedruna.futurjob.service;
 
 import java.util.List;
 import java.util.Set;
-import org.vedruna.futurjob.persistance.model.StudentProfileEntity;
+import org.vedruna.futurjob.controller.dto.StudentProfileDto;
 
 /** Lógica de negocio de los perfiles de estudiante. */
 public interface StudentProfileService {
@@ -10,58 +10,49 @@ public interface StudentProfileService {
   /**
    * Devuelve todos los perfiles de estudiante.
    *
-   * @return lista de perfiles (vacía si no hay ninguno).
+   * @return lista de perfiles en formato DTO.
    */
-  List<StudentProfileEntity> getAllStudentProfiles();
+  List<StudentProfileDto> getAllStudentProfiles();
 
   /**
    * Busca un perfil de estudiante por su id.
    *
    * @param id identificador del perfil.
-   * @return el perfil encontrado.
-   * @throws org.vedruna.futurjob.persistance.exception.ResourceNotFoundException si no existe.
+   * @return perfil encontrado en formato DTO.
    */
-  StudentProfileEntity getStudentProfileById(Integer id);
+  StudentProfileDto getStudentProfileById(Integer id);
 
   /**
-   * Crea un perfil de estudiante asociado a un usuario, un ciclo, un centro y unas habilidades.
+   * Crea un perfil de estudiante.
    *
    * @param profile datos del perfil.
    * @param userId id del usuario propietario.
-   * @param cycleId id del ciclo que cursa.
-   * @param centerId id del centro en el que estudia.
-   * @param skillIds ids de las habilidades (puede ser {@code null} o vacío).
-   * @return el perfil guardado, con su id generado.
-   * @throws org.vedruna.futurjob.persistance.exception.DuplicateResourceException si el usuario ya
-   *     tiene un perfil de estudiante.
-   * @throws org.vedruna.futurjob.persistance.exception.ResourceNotFoundException si el usuario, el
-   *     ciclo, el centro o alguna habilidad no existen.
+   * @param cycleId id del ciclo.
+   * @param centerId id del centro.
+   * @param skillIds ids de las habilidades.
+   * @return perfil creado en formato DTO.
    */
-  StudentProfileEntity createStudentProfile(
-      StudentProfileEntity profile,
+  StudentProfileDto createStudentProfile(
+      org.vedruna.futurjob.persistance.model.StudentProfileEntity profile,
       Integer userId,
       Integer cycleId,
       Integer centerId,
       Set<Integer> skillIds);
 
   /**
-   * Edita un perfil de estudiante completo.
+   * Actualiza un perfil de estudiante.
    *
-   * @param id identificador del perfil a editar.
-   * @param profile nuevos datos del perfil.
+   * @param id identificador del perfil.
+   * @param profile nuevos datos.
    * @param userId id del usuario propietario.
-   * @param cycleId id del ciclo que cursa.
-   * @param centerId id del centro en el que estudia.
-   * @param skillIds ids de las habilidades (puede ser {@code null} o vacío).
-   * @return el perfil actualizado.
-   * @throws org.vedruna.futurjob.persistance.exception.ResourceNotFoundException si el perfil, el
-   *     usuario, el ciclo, el centro o alguna habilidad no existen.
-   * @throws org.vedruna.futurjob.persistance.exception.DuplicateResourceException si el usuario ya
-   *     tiene otro perfil de estudiante.
+   * @param cycleId id del ciclo.
+   * @param centerId id del centro.
+   * @param skillIds ids de las habilidades.
+   * @return perfil actualizado en formato DTO.
    */
-  StudentProfileEntity updateStudentProfile(
+  StudentProfileDto updateStudentProfile(
       Integer id,
-      StudentProfileEntity profile,
+      org.vedruna.futurjob.persistance.model.StudentProfileEntity profile,
       Integer userId,
       Integer cycleId,
       Integer centerId,
@@ -70,8 +61,7 @@ public interface StudentProfileService {
   /**
    * Borra un perfil de estudiante.
    *
-   * @param id identificador del perfil a borrar.
-   * @throws org.vedruna.futurjob.persistance.exception.ResourceNotFoundException si no existe.
+   * @param id identificador del perfil.
    */
   void deleteStudentProfile(Integer id);
 }

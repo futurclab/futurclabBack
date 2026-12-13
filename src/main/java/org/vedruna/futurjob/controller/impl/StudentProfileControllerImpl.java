@@ -11,57 +11,48 @@ import org.vedruna.futurjob.controller.converter.StudentProfileConverter;
 import org.vedruna.futurjob.controller.dto.StudentProfileDto;
 import org.vedruna.futurjob.service.StudentProfileService;
 
-/**
- * Implementación de {@link StudentProfileController}: convierte DTO a entidad y delega en el
- * servicio, pasándole los ids de las relaciones.
- */
+/** Implementación del controlador de perfiles de estudiante. */
 @CrossOrigin
 @RestController
 @AllArgsConstructor
 public class StudentProfileControllerImpl implements StudentProfileController {
 
-  /** Servicio con la lógica de perfiles de estudiante. */
   private final StudentProfileService studentProfileService;
-
-  /** Converter entre entidad y DTO. */
   private final StudentProfileConverter studentProfileConverter;
 
   @Override
   public ResponseEntity<List<StudentProfileDto>> getAll() {
-    return ResponseEntity.ok(
-        studentProfileConverter.toDtoList(studentProfileService.getAllStudentProfiles()));
+    return ResponseEntity.ok(studentProfileService.getAllStudentProfiles());
   }
 
   @Override
   public ResponseEntity<StudentProfileDto> getById(Integer id) {
-    return ResponseEntity.ok(
-        studentProfileConverter.toDto(studentProfileService.getStudentProfileById(id)));
+    return ResponseEntity.ok(studentProfileService.getStudentProfileById(id));
   }
 
   @Override
   public ResponseEntity<StudentProfileDto> create(StudentProfileDto dto) {
     StudentProfileDto created =
-        studentProfileConverter.toDto(
-            studentProfileService.createStudentProfile(
-                studentProfileConverter.toEntity(dto),
-                dto.getUserId(),
-                dto.getCycleId(),
-                dto.getCenterId(),
-                dto.getSkillIds()));
+        studentProfileService.createStudentProfile(
+            studentProfileConverter.toEntity(dto),
+            dto.getUserId(),
+            dto.getCycleId(),
+            dto.getCenterId(),
+            dto.getSkillIds());
+
     return ResponseEntity.status(HttpStatus.CREATED).body(created);
   }
 
   @Override
   public ResponseEntity<StudentProfileDto> update(Integer id, StudentProfileDto dto) {
     return ResponseEntity.ok(
-        studentProfileConverter.toDto(
-            studentProfileService.updateStudentProfile(
-                id,
-                studentProfileConverter.toEntity(dto),
-                dto.getUserId(),
-                dto.getCycleId(),
-                dto.getCenterId(),
-                dto.getSkillIds())));
+        studentProfileService.updateStudentProfile(
+            id,
+            studentProfileConverter.toEntity(dto),
+            dto.getUserId(),
+            dto.getCycleId(),
+            dto.getCenterId(),
+            dto.getSkillIds()));
   }
 
   @Override
