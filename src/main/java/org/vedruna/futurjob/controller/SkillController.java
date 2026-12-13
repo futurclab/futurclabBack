@@ -1,5 +1,9 @@
 package org.vedruna.futurjob.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,6 +33,15 @@ public interface SkillController {
    *
    * @return 200 con la lista de habilidades.
    */
+  @Operation(
+      summary = "Devuelve todas las habilidades",
+      description = "Devuelve todas las habilidades.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve la lista de habilidades"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido")
+  })
   @GetMapping
   ResponseEntity<List<SkillDto>> getAll();
 
@@ -38,8 +51,17 @@ public interface SkillController {
    * @param id identificador de la habilidad.
    * @return 200 con la habilidad, o 404 si no existe.
    */
+  @Operation(summary = "Devuelve una habilidad", description = "Devuelve una habilidad.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve la habilidad"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(responseCode = "404", description = "No encontrado: no existe")
+  })
   @GetMapping("/{id}")
-  ResponseEntity<SkillDto> getById(@PathVariable Integer id);
+  ResponseEntity<SkillDto> getById(
+      @Parameter(description = "Identificador de la habilidad.") @PathVariable Integer id);
 
   /**
    * POST /api/v1/skills: crea una habilidad. Solo ADMIN.
@@ -47,6 +69,20 @@ public interface SkillController {
    * @param dto datos de la habilidad.
    * @return 201 con la habilidad creada, 400 si los datos no son válidos o 409 si el nombre existe.
    */
+  @Operation(summary = "Crea una habilidad", description = "Crea una habilidad. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "Devuelve la habilidad creada"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Petición no válida: los datos no son válidos"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(responseCode = "409", description = "Conflicto: el nombre existe")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @PostMapping
   ResponseEntity<SkillDto> create(@RequestBody @Valid SkillDto dto);
@@ -58,9 +94,32 @@ public interface SkillController {
    * @param dto nuevos datos de la habilidad.
    * @return 200 con la habilidad actualizada, 400, 404 o 409.
    */
+  @Operation(
+      summary = "Edita una habilidad completa",
+      description = "Edita una habilidad completa. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve la habilidad actualizada"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Petición no válida: los datos enviados no cumplen las validaciones"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(
+        responseCode = "404",
+        description = "No encontrado: el recurso solicitado no existe"),
+    @ApiResponse(
+        responseCode = "409",
+        description = "Conflicto: duplicado, recurso en uso o estado no válido")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @PutMapping("/{id}")
-  ResponseEntity<SkillDto> update(@PathVariable Integer id, @RequestBody @Valid SkillDto dto);
+  ResponseEntity<SkillDto> update(
+      @Parameter(description = "Identificador de la habilidad.") @PathVariable Integer id,
+      @RequestBody @Valid SkillDto dto);
 
   /**
    * DELETE /api/v1/skills/{id}: borra una habilidad. Solo ADMIN.
@@ -68,7 +127,20 @@ public interface SkillController {
    * @param id identificador de la habilidad.
    * @return 204 sin contenido, 404 si no existe o 409 si está en uso.
    */
+  @Operation(summary = "Borra una habilidad", description = "Borra una habilidad. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Sin contenido"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(responseCode = "404", description = "No encontrado: no existe"),
+    @ApiResponse(responseCode = "409", description = "Conflicto: está en uso")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
-  ResponseEntity<Void> delete(@PathVariable Integer id);
+  ResponseEntity<Void> delete(
+      @Parameter(description = "Identificador de la habilidad.") @PathVariable Integer id);
 }

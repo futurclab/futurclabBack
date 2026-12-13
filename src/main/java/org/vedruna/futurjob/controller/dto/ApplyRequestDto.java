@@ -1,5 +1,6 @@
 package org.vedruna.futurjob.controller.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -13,9 +14,12 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "DTO de entrada para postularse a una oferta.")
 public class ApplyRequestDto {
 
   /** Mensaje del estudiante a la empresa (obligatorio, máximo 2000 caracteres). */
+  @Schema(
+      description = "Mensaje del estudiante a la empresa (obligatorio, máximo 2000 caracteres).")
   @NotBlank
   @Size(max = 2000)
   private String message;

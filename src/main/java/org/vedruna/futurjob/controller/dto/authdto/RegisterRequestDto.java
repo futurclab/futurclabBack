@@ -1,5 +1,6 @@
 package org.vedruna.futurjob.controller.dto.authdto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -16,11 +17,23 @@ import lombok.NoArgsConstructor;
  *
  * <p>Incluye el nombre de usuario, la contraseña y la dirección de correo electrónico.
  */
+@Schema(description = "DTO que contiene los datos necesarios para registrar un nuevo usuario.")
 public class RegisterRequestDto {
 
-  @NotBlank String username;
+  @Schema(description = "Nombre de usuario deseado (único).", example = "maria_lopez")
+  @NotBlank
+  String username;
 
-  @NotBlank String password;
+  @Schema(
+      description = "Contraseña en claro. Se guarda cifrada con BCrypt y nunca se devuelve.",
+      accessMode = Schema.AccessMode.WRITE_ONLY,
+      example = "Secreta123")
+  @NotBlank
+  String password;
 
-  @Email String email;
+  @Schema(
+      description = "Email del usuario (único y con formato válido).",
+      example = "maria@example.com")
+  @Email
+  String email;
 }

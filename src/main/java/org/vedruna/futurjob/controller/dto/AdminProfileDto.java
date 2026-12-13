@@ -1,5 +1,6 @@
 package org.vedruna.futurjob.controller.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,21 +11,29 @@ import lombok.Data;
  * modo que nunca se exponen entidades completas (ni la contraseña de un usuario).
  */
 @Data
+@Schema(description = "DTO de entrada y salida de un perfil de administrador.")
 public class AdminProfileDto {
 
   /** Identificador. Solo se devuelve; se ignora al crear o editar. */
+  @Schema(
+      description = "Identificador. Solo se devuelve; se ignora al crear o editar.",
+      accessMode = Schema.AccessMode.READ_ONLY)
   private Integer adminProfileId;
 
   /** Nombre del administrador (obligatorio, máximo 255 caracteres). */
+  @Schema(description = "Nombre del administrador (obligatorio, máximo 255 caracteres).")
   @NotBlank
   @Size(max = 255)
   private String name;
 
   /** Apellidos del administrador (obligatorio, máximo 255 caracteres). */
+  @Schema(description = "Apellidos del administrador (obligatorio, máximo 255 caracteres).")
   @NotBlank
   @Size(max = 255)
   private String surname;
 
   /** Id de el usuario al que pertenece el perfil (obligatorio, debe existir). */
-  @NotNull private Integer userId;
+  @Schema(description = "Id de el usuario al que pertenece el perfil (obligatorio, debe existir).")
+  @NotNull
+  private Integer userId;
 }

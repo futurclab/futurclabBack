@@ -1,5 +1,9 @@
 package org.vedruna.futurjob.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,6 +33,13 @@ public interface CenterController {
    *
    * @return 200 con la lista de centros.
    */
+  @Operation(summary = "Devuelve todos los centros", description = "Devuelve todos los centros.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve la lista de centros"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido")
+  })
   @GetMapping
   ResponseEntity<List<CenterDto>> getAll();
 
@@ -38,8 +49,17 @@ public interface CenterController {
    * @param id identificador del centro.
    * @return 200 con el centro, o 404 si no existe.
    */
+  @Operation(summary = "Devuelve un centro", description = "Devuelve un centro.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve el centro"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(responseCode = "404", description = "No encontrado: no existe")
+  })
   @GetMapping("/{id}")
-  ResponseEntity<CenterDto> getById(@PathVariable Integer id);
+  ResponseEntity<CenterDto> getById(
+      @Parameter(description = "Identificador del centro.") @PathVariable Integer id);
 
   /**
    * POST /api/v1/centers: crea un centro. Solo ADMIN.
@@ -47,6 +67,20 @@ public interface CenterController {
    * @param dto datos del centro.
    * @return 201 con el centro creado, 400 si los datos no son válidos o 409 si el nombre existe.
    */
+  @Operation(summary = "Crea un centro", description = "Crea un centro. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "Devuelve el centro creado"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Petición no válida: los datos no son válidos"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(responseCode = "409", description = "Conflicto: el nombre existe")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @PostMapping
   ResponseEntity<CenterDto> create(@RequestBody @Valid CenterDto dto);
@@ -58,9 +92,32 @@ public interface CenterController {
    * @param dto nuevos datos del centro.
    * @return 200 con el centro actualizado, 400, 404 o 409.
    */
+  @Operation(
+      summary = "Edita un centro completo",
+      description = "Edita un centro completo. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Devuelve el centro actualizado"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Petición no válida: los datos enviados no cumplen las validaciones"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(
+        responseCode = "404",
+        description = "No encontrado: el recurso solicitado no existe"),
+    @ApiResponse(
+        responseCode = "409",
+        description = "Conflicto: duplicado, recurso en uso o estado no válido")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @PutMapping("/{id}")
-  ResponseEntity<CenterDto> update(@PathVariable Integer id, @RequestBody @Valid CenterDto dto);
+  ResponseEntity<CenterDto> update(
+      @Parameter(description = "Identificador del centro.") @PathVariable Integer id,
+      @RequestBody @Valid CenterDto dto);
 
   /**
    * DELETE /api/v1/centers/{id}: borra un centro. Solo ADMIN.
@@ -68,7 +125,19 @@ public interface CenterController {
    * @param id identificador del centro.
    * @return 204 sin contenido, o 404 si no existe.
    */
+  @Operation(summary = "Borra un centro", description = "Borra un centro. Solo ADMIN.")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Sin contenido"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "No autenticado: falta el token JWT o no es válido"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Acceso denegado: el usuario no tiene permisos suficientes"),
+    @ApiResponse(responseCode = "404", description = "No encontrado: no existe")
+  })
   @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
-  ResponseEntity<Void> delete(@PathVariable Integer id);
+  ResponseEntity<Void> delete(
+      @Parameter(description = "Identificador del centro.") @PathVariable Integer id);
 }
