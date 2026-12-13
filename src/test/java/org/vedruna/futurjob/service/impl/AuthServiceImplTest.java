@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.jsonwebtoken.JwtException;
+import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,26 @@ class AuthServiceImplTest {
   @Mock private UserDetailsService userDetailsService;
 
   @InjectMocks private AuthServiceImpl authService;
+
+  /**
+   * Crea un usuario válido para las pruebas de autenticación y renovación de tokens.
+   *
+   * @param username nombre de usuario.
+   * @return usuario habilitado, desbloqueado y con fechas vigentes.
+   */
+  private UserEntity createValidUser(String username) {
+    UserEntity userEntity = new UserEntity();
+
+    userEntity.setUserId(1);
+    userEntity.setUsername(username);
+    userEntity.setIsEnabled(true);
+    userEntity.setIsLocked(false);
+    userEntity.setCreateDate(LocalDate.now());
+    userEntity.setAccountExpirationDate(LocalDate.now().plusYears(1));
+    userEntity.setCredentialsExpirationDate(LocalDate.now().plusYears(1));
+
+    return userEntity;
+  }
 
   @Test
   void testLogin_success() {
@@ -87,6 +108,7 @@ class AuthServiceImplTest {
         assertThrows(NoSuchElementException.class, () -> authService.login(inputUser));
 
     assertEquals("User not found", ex.getMessage());
+
     verify(authenticationManager)
         .authenticate(new UsernamePasswordAuthenticationToken("nonexistent", "password"));
   }
@@ -142,6 +164,7 @@ class AuthServiceImplTest {
     when(userRepo.existsByUsername("john")).thenReturn(true);
 
     assertThrows(DuplicateResourceException.class, () -> authService.register(inputUser));
+
     verify(userRepo, never()).save(any());
   }
 
@@ -155,6 +178,7 @@ class AuthServiceImplTest {
     when(userRepo.existsByEmail("john@mail.com")).thenReturn(true);
 
     assertThrows(DuplicateResourceException.class, () -> authService.register(inputUser));
+
     verify(userRepo, never()).save(any());
   }
 
@@ -163,9 +187,7 @@ class AuthServiceImplTest {
     String refreshToken = "valid-refresh-token";
     String username = "john";
 
-    UserEntity userEntity = new UserEntity();
-    userEntity.setUserId(1);
-    userEntity.setUsername(username);
+    UserEntity userEntity = createValidUser(username);
 
     when(jwtService.getUsernameFromRefreshToken(refreshToken)).thenReturn(username);
     when(userDetailsService.loadUserByUsername(username)).thenReturn(userEntity);
@@ -179,6 +201,9 @@ class AuthServiceImplTest {
     assertEquals("new-access-token", response.getAccessToken());
     assertEquals(3600L, response.getExpiresIn());
     assertEquals(refreshToken, response.getRefreshToken());
+
+    verify(jwtService).isRefreshTokenValid(refreshToken, userEntity);
+    verify(jwtService).generateAccessToken(userEntity);
   }
 
   @Test
@@ -193,6 +218,8 @@ class AuthServiceImplTest {
             InvalidRefreshTokenException.class, () -> authService.refreshToken(refreshToken));
 
     assertTrue(ex.getMessage().contains("Refresh Token inválido"));
+
+    verify(userDetailsService, never()).loadUserByUsername(any());
   }
 
   @Test
@@ -200,8 +227,7 @@ class AuthServiceImplTest {
     String refreshToken = "expired-token";
     String username = "john";
 
-    UserEntity userEntity = new UserEntity();
-    userEntity.setUsername(username);
+    UserEntity userEntity = createValidUser(username);
 
     when(jwtService.getUsernameFromRefreshToken(refreshToken)).thenReturn(username);
     when(userDetailsService.loadUserByUsername(username)).thenReturn(userEntity);
@@ -212,5 +238,28 @@ class AuthServiceImplTest {
             InvalidRefreshTokenException.class, () -> authService.refreshToken(refreshToken));
 
     assertTrue(ex.getMessage().contains("Refresh Token expirado o no válido para el usuario."));
+
+    verify(jwtService, never()).generateAccessToken(any(UserEntity.class));
+  }
+
+  @Test
+  void testRefreshToken_lockedAccount() {
+    String refreshToken = "valid-refresh-token";
+    String username = "john";
+
+    UserEntity userEntity = createValidUser(username);
+    userEntity.setIsLocked(true);
+
+    when(jwtService.getUsernameFromRefreshToken(refreshToken)).thenReturn(username);
+    when(userDetailsService.loadUserByUsername(username)).thenReturn(userEntity);
+
+    InvalidRefreshTokenException ex =
+        assertThrows(
+            InvalidRefreshTokenException.class, () -> authService.refreshToken(refreshToken));
+
+    assertTrue(ex.getMessage().contains("La cuenta está bloqueada"));
+
+    verify(jwtService, never()).isRefreshTokenValid(any(), any());
+    verify(jwtService, never()).generateAccessToken(any(UserEntity.class));
   }
 }

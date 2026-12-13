@@ -21,111 +21,102 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.vedruna.futurjob.service.impl.JwtServiceImpl;
 
 /**
- * Filtro de seguridad que intercepta todas las peticiones para validar la presencia y validez de un
- * JSON Web Token (JWT) de ACCESO en la cabecera Authorization. Si el Access Token es válido,
- * establece la autenticación en el SecurityContext, incluyendo las authorities (roles) cargadas
- * dinámicamente desde la base de datos.
+ * Filtro que comprueba el Access Token JWT recibido en las peticiones HTTP.
+ *
+ * <p>Si el token es válido y la cuenta sigue activa, establece la autenticación del usuario en el
+ * SecurityContext de Spring Security.
  */
 @Component
 @AllArgsConstructor
 @Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-  /** Servicio que maneja la lógica de creación, validación y extracción de datos del JWT. */
+  /** Servicio encargado de validar y extraer información de los JWT. */
   private final JwtServiceImpl jwtService;
 
-  /** Componente de Spring Security para cargar los detalles del usuario a partir del 'username'. */
+  /** Servicio que carga los datos del usuario desde la base de datos. */
   private final UserDetailsService userDetailsService;
 
-  /** Prefijo de la cabecera de autorización */
+  /** Prefijo utilizado en la cabecera Authorization. */
   private static final String BEARER_PREFIX = "Bearer ";
 
   /**
-   * Lógica principal del filtro que se ejecuta en cada solicitud.
+   * Intercepta las peticiones y comprueba la validez del Access Token.
    *
-   * @param request La solicitud HTTP entrante.
-   * @param response La respuesta HTTP saliente.
-   * @param filterChain La cadena de filtros para invocar al siguiente filtro.
+   * <p>Comprueba también que el usuario siga habilitado, que su cuenta no esté bloqueada y que ni
+   * la cuenta ni las credenciales hayan caducado.
+   *
+   * @param request petición HTTP entrante.
+   * @param response respuesta HTTP saliente.
+   * @param filterChain cadena de filtros de Spring Security.
+   * @throws ServletException si ocurre un error del servlet.
+   * @throws IOException si ocurre un error de entrada o salida.
    */
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
+
     final String token = getTokenFromRequest(request);
-    final String username;
 
-    // 1. Verificación Inicial del Token de Acceso
-    // Si no hay token en la cabecera, se omite la autenticación y se pasa al siguiente filtro.
     if (token != null) {
-
       try {
-        // 2. Extracción del Username
-        // Intenta obtener el nombre de usuario (subject) del JWT. Si el token es inválido
-        // (expirado, mal firmado, corrupto), esta llamada lanzará una excepción.
-        username = jwtService.getUsernameFromAccessToken(token);
+        String username = jwtService.getUsernameFromAccessToken(token);
 
-        // 3. Verificación de Autenticación
-        // Solo procedemos si se pudo extraer un 'username' y NO hay una autenticación
-        // ya existente en el SecurityContext (evitando sobrescribir autenticaciones previas).
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-          // 4. Carga de Detalles del Usuario
-          // Se utiliza el UserDetailsService para cargar los datos completos del usuario (incluidos
-          // roles/autoridades).
           UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-          // 5. Validación Final del Access Token.
-          if (jwtService.isAccessTokenValid(token, userDetails)) {
+          boolean accountIsValid =
+              userDetails.isEnabled()
+                  && userDetails.isAccountNonLocked()
+                  && userDetails.isAccountNonExpired()
+                  && userDetails.isCredentialsNonExpired();
 
-            // 6. Creación del Objeto de Autenticación
-            // Se crea un token de autenticación que representa al usuario actual.
-            // La llamada a userDetails.getAuthorities() recupera los roles dinámicos (ej:
-            // ROLE_ADMIN).
+          if (accountIsValid && jwtService.isAccessTokenValid(token, userDetails)) {
+
             UsernamePasswordAuthenticationToken authToken =
                 new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
 
-            // 7. Configuración de Detalles de la Solicitud
-            // Se añade información adicional de la petición (como IP remota) al objeto de
-            // autenticación.
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-            // 8. Establecimiento en el Contexto de Seguridad
-            // Spring Security considera al usuario como 'autenticado' y 'autorizado' con sus roles.
             SecurityContextHolder.getContext().setAuthentication(authToken);
+
             log.info("Usuario autenticado exitosamente: {}", username);
+
+          } else {
+            log.warn(
+                "Acceso rechazado: la cuenta del usuario '{}' está bloqueada, "
+                    + "deshabilitada o caducada",
+                username);
           }
         }
+
       } catch (JwtException e) {
-        // Captura errores específicos de JWT (token expirado, firma inválida, etc.)
-        log.warn(
-            "Error de token JWT de Acceso (inválido/expirado) en {}: {}",
-            request.getRequestURI(),
-            e.getMessage());
+        log.warn("JWT inválido o expirado en {}: {}", request.getRequestURI(), e.getMessage());
+
       } catch (UsernameNotFoundException e) {
-        log.warn("Usuario del token no encontrado en base de datos: {}", e.getMessage());
+        log.warn("Usuario del token no encontrado: {}", e.getMessage());
+
       } catch (Exception e) {
-        // Captura de otras excepciones inesperadas (ej. problemas de decodificación)
-        log.error("Error inesperado durante el procesamiento del token: {}", e.getMessage());
+        log.error("Error durante la validación del JWT: {}", e.getMessage());
       }
     }
-    // 9. Continuación de la Cadena
-    // Pasa el control al siguiente filtro en la cadena o al DispatcherServlet (si no quedan más
-    // filtros).
+
     filterChain.doFilter(request, response);
   }
 
   /**
-   * Método auxiliar para extraer el token JWT de la cabecera 'Authorization'.
+   * Extrae el JWT de la cabecera Authorization.
    *
-   * @param request La solicitud HTTP.
-   * @return El token JWT sin el prefijo "Bearer ", o null si no se encuentra.
+   * @param request petición HTTP que contiene la cabecera.
+   * @return token sin el prefijo Bearer, o null si no existe.
    */
   private String getTokenFromRequest(HttpServletRequest request) {
-    // Obtiene el valor de la cabecera de autorización.
+
     final String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
 
-    // Verifica si la cabecera existe, tiene texto y comienza con el prefijo "Bearer ".
     if (StringUtils.hasText(authHeader) && authHeader.startsWith(BEARER_PREFIX)) {
       return authHeader.substring(BEARER_PREFIX.length());
     }

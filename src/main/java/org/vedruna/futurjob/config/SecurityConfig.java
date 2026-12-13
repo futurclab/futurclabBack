@@ -14,14 +14,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.vedruna.futurjob.filter.JwtAuthenticationFilter;
 
 /**
- * Clase de configuración principal para Spring Security.
+ * Configuración principal de Spring Security.
  *
- * <p>Define la cadena de filtros de seguridad que se aplicarán a todas las peticiones HTTP,
- * configurando el acceso a los endpoints, la gestión de sesiones como sin estado (stateless) y la
- * integración del filtro JWT.
- *
- * <p>{@code @EnableMethodSecurity} activa las anotaciones {@code @PreAuthorize} de los
- * controladores, que restringen cada endpoint por rol.
+ * <p>Define las reglas de acceso HTTP, la política de sesiones sin estado y la integración del
+ * filtro encargado de validar los JWT.
  */
 @Configuration
 @EnableWebSecurity
@@ -29,74 +25,48 @@ import org.vedruna.futurjob.filter.JwtAuthenticationFilter;
 @AllArgsConstructor
 public class SecurityConfig {
 
-  /** Filtro personalizado para procesar y validar JSON Web Tokens (JWT). */
+  /** Filtro encargado de validar los Access Token JWT. */
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-  /**
-   * Proveedor de autenticación configurado para la carga de usuarios y codificación de contraseñas
-   * (definido en ApplicationConfig).
-   */
+  /** Proveedor que autentica usuarios mediante UserDetailsService y BCrypt. */
   private final AuthenticationProvider authProvider;
 
   /**
-   * Define la cadena de filtros de seguridad (SecurityFilterChain) que interceptará todas las
-   * peticiones HTTP.
+   * Configura la cadena de filtros de seguridad.
    *
-   * <p>Reglas de acceso:
+   * <p>Los endpoints de autenticación, documentación, health, info y el endpoint público de prueba
+   * no requieren autenticación. El resto requiere un usuario autenticado y los permisos específicos
+   * se controlan mediante @PreAuthorize.
    *
-   * <ul>
-   *   <li>Públicos: registro, login y refresh del token, la documentación Swagger/OpenAPI y los
-   *       endpoints {@code health} e {@code info} de actuator.
-   *   <li>Solo ADMIN: el resto de endpoints de actuator (por ejemplo, {@code metrics}).
-   *   <li>Cualquier otra petición requiere estar autenticado; el rol necesario lo decide cada
-   *       controlador con {@code @PreAuthorize}.
-   * </ul>
-   *
-   * @param http Objeto para configurar Spring Security a nivel HTTP.
-   * @return La cadena de filtros de seguridad construida.
-   * @throws Exception Si ocurre un error durante la configuración.
+   * @param http configuración HTTP de Spring Security.
+   * @return cadena de filtros configurada.
+   * @throws Exception si ocurre un error durante la configuración.
    */
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    return http
-        // 1. Deshabilita la protección CSRF (necesario para APIs REST sin sesiones)
-        .csrf(csrf -> csrf.disable())
-        // 2. Configura las reglas de autorización para las peticiones HTTP
+    return http.csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(
             authReq ->
                 authReq
-                    // Endpoints públicos de autenticación (registro, login y refresh)
                     .requestMatchers(
                         HttpMethod.POST,
                         "/api/v1/auth/register",
                         "/api/v1/auth/login",
                         "/api/v1/auth/refresh")
                     .permitAll()
-                    // Documentación OpenAPI y interfaz de Swagger (incluye sus recursos estáticos)
+                    .requestMatchers(HttpMethod.GET, "/api/v1/main/public")
+                    .permitAll()
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
-                    // Observabilidad: solo health e info son públicos
                     .requestMatchers("/actuator/health/**", "/actuator/info")
                     .permitAll()
-                    // El resto de endpoints de actuator (metrics, etc.) solo para administradores
                     .requestMatchers("/actuator/**")
                     .hasRole("ADMIN")
-                    // Cualquier otra petición requiere autenticación
                     .anyRequest()
                     .authenticated())
-        // 3. Configura la gestión de sesiones como STATELESS
-        // Esto es crucial para el uso de JWT, ya que no se almacenan estados de sesión
-        // en el
-        // servidor
         .sessionManagement(
             sessionManager -> sessionManager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        // 4. Asigna el proveedor de autenticación personalizado
         .authenticationProvider(authProvider)
-        // 5. Agrega el filtro JWT antes del filtro estándar de autenticación por nombre
-        // de usuario
-        // y contraseña
-        // Esto asegura que cada petición con un JWT sea autenticada antes de llegar a
-        // los recursos.
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

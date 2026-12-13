@@ -21,65 +21,51 @@ import org.vedruna.futurjob.persistance.repository.RolRepository;
 import org.vedruna.futurjob.persistance.repository.UserRepository;
 import org.vedruna.futurjob.service.AuthService;
 
-/**
- * Servicio encargado de gestionar las operaciones de autenticación (login) y registro de usuarios.
- *
- * <p>Utiliza varios componentes de Spring Security y otros servicios para realizar la validación de
- * credenciales, la gestión de roles, la codificación de contraseñas y la generación de tokens JWT.
- *
- * <p>{@code @Slf4j}: Anotación de Lombok que habilita el logger {@code log}.
- */
+/** Servicio encargado del registro de usuarios, autenticación y renovación de tokens JWT. */
 @Slf4j
 @Service
 @AllArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-  /** Repositorio para acceder y manipular los datos de la entidad User. */
+  /** Repositorio para consultar y guardar usuarios. */
   private final UserRepository userRepo;
 
-  /** Repositorio para acceder y manipular los datos de la entidad Rol. */
+  /** Repositorio para consultar los roles disponibles. */
   private final RolRepository rolRepo;
 
-  /** Servicio para la creación y validación de JSON Web Tokens (JWT). */
+  /** Servicio encargado de generar y validar tokens JWT. */
   private final JwtServiceImpl jwtService;
 
-  /** Componente para codificar y verificar contraseñas. */
+  /** Codificador de contraseñas BCrypt. */
   private final PasswordEncoder passwordEncoder;
 
-  /** Componente central de Spring Security para gestionar la autenticación. */
+  /** Gestor de autenticación de Spring Security. */
   private final AuthenticationManager authenticationManager;
 
-  /** Servicio para obtener detalles de usuario. */
+  /** Servicio encargado de cargar los detalles de un usuario. */
   private final UserDetailsService userDetailsService;
 
   /**
-   * Procesa la solicitud de inicio de sesión de un usuario.
+   * Autentica un usuario mediante sus credenciales y genera sus tokens.
    *
-   * <p>Autentica al usuario usando las credenciales proporcionadas. Si la autenticación es exitosa,
-   * recupera la entidad completa del usuario y genera un token JWT.
-   *
-   * @param user Objeto User que contiene el nombre de usuario y la contraseña para la
-   *     autenticación.
-   * @return AuthResponseDTO que contiene el JWT generado.
-   * @throws UserNotFoundException Si el usuario es autenticado pero no se encuentra en la base de
-   *     datos (situación inusual).
+   * @param user entidad que contiene el nombre de usuario y la contraseña.
+   * @return respuesta con Access Token y Refresh Token.
+   * @throws UserNotFoundException si no se encuentra el usuario autenticado.
    */
   public AuthResponseDto login(UserEntity user) {
+
     log.info("Intento de login del usuario '{}'", user.getUsername());
 
-    // 1. Intenta autenticar al usuario usando el AuthenticationManager
     authenticationManager.authenticate(
         new UsernamePasswordAuthenticationToken(user.getUsername(), user.getPassword()));
 
-    // 2. Si la autenticación es exitosa, busca el usuario completo en la DB
     UserEntity userEntity =
         userRepo.findByUsername(user.getUsername()).orElseThrow(UserNotFoundException::new);
 
-    // 3. Genera el JWT
     String accessToken = jwtService.generateAccessToken(userEntity);
+
     log.info("Login correcto del usuario '{}'", user.getUsername());
 
-    // 4. Crea el AuthResponseDTO y lo devuelve en el DTO de respuesta
     return new AuthResponseDto(
         accessToken,
         jwtService.getAccessTokenExpiresIn(),
@@ -88,30 +74,25 @@ public class AuthServiceImpl implements AuthService {
   }
 
   /**
-   * Registra un nuevo usuario en la aplicación.
+   * Registra un usuario nuevo con el rol USER y una contraseña codificada.
    *
-   * <p>Comprueba que el username y el email no estén en uso, asigna el rol predefinido "USER",
-   * codifica la contraseña y establece las fechas por defecto antes de guardar el usuario en la
-   * base de datos.
-   *
-   * @param user Objeto User con los datos del nuevo usuario a registrar.
-   * @return La entidad User guardada en la base de datos.
-   * @throws DuplicateResourceException Si el username o el email ya existen.
-   * @throws ResourceNotFoundException Si el rol por defecto "USER" no se encuentra en la base de
-   *     datos.
+   * @param user entidad con los datos del usuario que se va a registrar.
+   * @return usuario guardado en la base de datos.
+   * @throws DuplicateResourceException si el username o email ya existen.
+   * @throws ResourceNotFoundException si no existe el rol USER.
    */
   public UserEntity register(UserEntity user) {
+
     log.info("Registrando al usuario '{}'", user.getUsername());
 
-    // 1. Comprueba que el username y el email sean únicos
     if (userRepo.existsByUsername(user.getUsername())) {
       throw new DuplicateResourceException("Usuario", "username", user.getUsername());
     }
+
     if (userRepo.existsByEmail(user.getEmail())) {
       throw new DuplicateResourceException("Usuario", "email", user.getEmail());
     }
 
-    // 2. Busca el rol por defecto
     RolEntity rol =
         rolRepo
             .findByRolName("USER")
@@ -119,7 +100,6 @@ public class AuthServiceImpl implements AuthService {
 
     LocalDate now = LocalDate.now();
 
-    // 3. Codifica la contraseña y establece los datos por defecto
     user.setPassword(passwordEncoder.encode(user.getPassword()));
     user.setCreateDate(now);
     user.setAccountExpirationDate(now.plusYears(2));
@@ -128,53 +108,67 @@ public class AuthServiceImpl implements AuthService {
     user.setIsEnabled(true);
     user.setUserRol(rol);
 
-    // 4. Guarda el nuevo usuario en la base de datos
     UserEntity saved = userRepo.save(user);
+
     log.info("Usuario '{}' registrado con id {}", saved.getUsername(), saved.getUserId());
+
     return saved;
   }
 
   /**
-   * Procesa la renovación de tokens utilizando el Refresh Token proporcionado. Genera un nuevo
-   * Access Token y devuelve el nuevo par (o mantiene el mismo Refresh Token).
+   * Renueva el Access Token utilizando un Refresh Token válido.
    *
-   * @param refreshToken El Refresh Token recibido del cliente.
-   * @return AuthResponseDTO con el nuevo Access Token y el Refresh Token.
-   * @throws InvalidRefreshTokenException Si el token es inválido, ha expirado o no pertenece al
-   *     usuario.
+   * <p>Comprueba la firma, expiración, identidad y estado de la cuenta antes de generar el nuevo
+   * Access Token.
+   *
+   * @param refreshToken Refresh Token enviado por el cliente.
+   * @return respuesta con un nuevo Access Token y el Refresh Token actual.
+   * @throws InvalidRefreshTokenException si el token no es válido o la cuenta no puede utilizar el
+   *     servicio.
    */
   public AuthResponseDto refreshToken(String refreshToken) {
 
-    // 1. Validar y obtener el username del Refresh Token
     final String username;
+
     try {
       username = jwtService.getUsernameFromRefreshToken(refreshToken);
+
     } catch (JwtException e) {
-      // Captura si el token es inválido (firma, formato, etc.)
       log.warn("Refresh token inválido: {}", e.getMessage());
+
       throw new InvalidRefreshTokenException("Refresh Token inválido", e);
     }
 
-    // 2. Cargar detalles del usuario y verificar la validez final del token
     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
+    boolean accountIsValid =
+        userDetails.isEnabled()
+            && userDetails.isAccountNonLocked()
+            && userDetails.isAccountNonExpired()
+            && userDetails.isCredentialsNonExpired();
+
+    if (!accountIsValid) {
+      log.warn("Renovación rechazada: la cuenta del usuario '{}' no está activa", username);
+
+      throw new InvalidRefreshTokenException("La cuenta está bloqueada, deshabilitada o caducada.");
+    }
+
     if (!jwtService.isRefreshTokenValid(refreshToken, userDetails)) {
-      // Captura si el token ha expirado o no pertenece al usuario cargado
       log.warn("Refresh token expirado o no válido para el usuario '{}'", username);
+
       throw new InvalidRefreshTokenException("Refresh Token expirado o no válido para el usuario.");
     }
 
-    // 3. Generar un NUEVO Access Token
-    UserEntity userEntity = (UserEntity) userDetails; // Castear al tipo de entidad si es necesario
+    UserEntity userEntity = (UserEntity) userDetails;
 
     String newAccessToken = jwtService.generateAccessToken(userEntity);
+
     log.info("Access token renovado para el usuario '{}'", username);
 
-    // 4. Devolver la respuesta con el nuevo Access Token
     return AuthResponseDto.builder()
         .accessToken(newAccessToken)
         .expiresIn(jwtService.getAccessTokenExpiresIn())
-        .refreshToken(refreshToken) // Se mantiene el Refresh Token actual (sin rotación)
+        .refreshToken(refreshToken)
         .build();
   }
 }
